@@ -1,101 +1,137 @@
-import React from "react";
-import StatisticWidget from "../components/Widget/Statistic.jsx";
-import AchievementWidget from "../components/Widget/Achievment.jsx";
-import DashboardHeader from "../components/Other/DashboardHeader.jsx";
-import ScrolledCard from "../components/Widget/ScrolledCard.jsx";
+import React, { useEffect, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faUmbrellaBeach,
+  faUsers,
+  faBell,
+  faClipboardCheck,
+  faChartLine,
+} from "@fortawesome/free-solid-svg-icons";
 import { useOutletContext } from "react-router-dom";
+import DashboardHeader from "../components/Other/DashboardHeader.jsx";
+import StatCard from "../components/common/StatCard.jsx";
+import WorkerBalanceHighlight from "../components/workers/WorkerBalanceHighlight.jsx";
+import NotificationList from "../components/notifications/NotificationList.jsx";
+import { reportService } from "../services/reportService";
+import { vacationService } from "../services/vacationService";
+import { notificationService } from "../services/notificationService";
+import { workerService } from "../services/workerService";
+import { settingsService } from "../services/settingsService";
 
 function Dashboard() {
   const avatar =
     "https://images.unsplash.com/photo-1491528323818-fdd1faba62cc?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80";
-
-  const dataOS = [
-    {
-      title: "Kredit Konsumer",
-      date: "12/Mei/2023",
-      os: "23,938",
-      gs: "20,900",
-      percentage: 200.01,
-      color: "cardInfo",
-    },
-    {
-      title: "Kredit Ritel",
-      date: "12/Mei/2023",
-      os: "3,938",
-      gs: "2,900",
-      percentage: 190.01,
-      color: "cardWarning",
-    },
-    {
-      title: "Kredit KPR & KKB",
-      date: "12/Mei/2023",
-      os: "190,938",
-      gs: "192,900",
-      percentage: 99.01,
-      color: "cardDanger",
-    },
-    {
-      title: "Kredit UMKM",
-      date: "12/Mei/2023",
-      os: "2,938",
-      gs: "2,900",
-      percentage: 100.01,
-      color: "cardSuccess",
-    },
-    {
-      title: "Kredit Komersial",
-      date: "12/Mei/2023",
-      os: "23,938",
-      gs: "20,900",
-      percentage: 200.01,
-      color: "cardLime",
-    },
-    {
-      title: "Kredit BPR & LKM",
-      date: "12/Mei/2023",
-      os: "3,938",
-      gs: "10,900",
-      percentage: 210.01,
-      color: "cardDanger",
-    },
-  ];
-
   const [sidebarToggle] = useOutletContext();
+  const [stats, setStats] = useState(null);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [highBalanceWorkers, setHighBalanceWorkers] = useState([]);
+  const [threshold, setThreshold] = useState(25);
+
+  useEffect(() => {
+    const load = async () => {
+      const [indicators, pending, notificationRecords, settings, highBalance] =
+        await Promise.all([
+          reportService.dashboard(),
+          vacationService.list({ status: "pending" }),
+          notificationService.list({ unreadOnly: true }),
+          settingsService.getSettings(),
+          workerService.listWithHighBalance(),
+        ]);
+      setStats(indicators);
+      setPendingRequests(pending.slice(0, 5));
+      setNotifications(notificationRecords.slice(0, 5));
+      if (settings?.highBalanceThreshold) {
+        setThreshold(settings.highBalanceThreshold);
+      }
+      setHighBalanceWorkers(highBalance);
+    };
+    load();
+  }, []);
 
   return (
-    <>
-      <main className="h-full">
-        {/* Welcome Header */}
-        <DashboardHeader
-          toggle={sidebarToggle}
-          avatar={avatar}
-          user={{ name: "Hoki Teguh Oktian" }}
+    <main className="h-full">
+      <DashboardHeader
+        toggle={sidebarToggle}
+        avatar={avatar}
+        user={{ name: "Gestor SIGF-STS" }}
+      />
+
+      <div className="px-3 sm:px-8 pb-8 space-y-6">
+        {stats ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <StatCard
+              label="Trabalhadores"
+              value={stats.totalWorkers}
+              icon={<FontAwesomeIcon icon={faUsers} />}
+              helper="Registados"
+            />
+            <StatCard
+              label="Pedidos Pendentes"
+              value={stats.pendingRequests}
+              icon={<FontAwesomeIcon icon={faUmbrellaBeach} />}
+              helper="Aguardam aprovação"
+            />
+            <StatCard
+              label="Pedidos Aprovados"
+              value={stats.approvedRequests}
+              icon={<FontAwesomeIcon icon={faClipboardCheck} />}
+              helper="Ano corrente"
+            />
+            <StatCard
+              label="Saldo Médio"
+              value={`${stats.meanBalance} dias`}
+              icon={<FontAwesomeIcon icon={faChartLine} />}
+              helper="Por trabalhador"
+            />
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">A carregar indicadores do painel...</p>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section className="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+            <h2 className="text-lg font-semibold text-slate-800 mb-3">
+              Pedidos Pendentes
+            </h2>
+            {!pendingRequests.length ? (
+              <p className="text-sm text-slate-500">Sem pendências no momento.</p>
+            ) : (
+              <ul className="space-y-3">
+                {pendingRequests.map((request) => (
+                  <li
+                    key={request.id}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <div>
+                      <p className="font-medium text-slate-700">
+                        {request.workerId}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {request.startDate} &rarr; {request.endDate}
+                      </p>
+                    </div>
+                    <span className="text-xs text-emerald-600">{request.status}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+            <h2 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+              <FontAwesomeIcon icon={faBell} className="text-emerald-600" />
+              Notificações Recentes
+            </h2>
+            <NotificationList notifications={notifications} onMarkAsRead={() => {}} />
+          </section>
+        </div>
+
+        <WorkerBalanceHighlight
+          workers={highBalanceWorkers}
+          threshold={threshold}
         />
-
-        {/* Laba */}
-        <div className="px-2 mx-auto mainCard">
-          <div className="w-full overflow-hidden text-slate-700 md:grid gap-4 grid md:grid-cols-6">
-            <StatisticWidget className="col-span-4 col-start-1 bg-white" />
-            <AchievementWidget />
-          </div>
-        </div>
-
-        {/* OS Kredit */}
-        <div className="px-2 mx-auto mainCard">
-          <h1 className="text-slate-500 pb-3 text-base md:text-lg">
-            Pencapaian OS Kredit
-          </h1>
-
-          <div className="flex flex-row gap-x-4 overflow-hidden overflow-x-auto justify-between no-scrollbar">
-            {dataOS?.map((data, index) => (
-              <ScrolledCard key={index} data={data} />
-            ))}
-          </div>
-
-          <div className="lg:w-full w-[1024px] overflow-hidden flex flex-row justify-between text-slate-700 gap-2 lg:max-h-screen overflow-x-auto whitespace-nowrap"></div>
-        </div>
-      </main>
-    </>
+      </div>
+    </main>
   );
 }
 

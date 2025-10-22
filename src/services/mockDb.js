@@ -1,0 +1,179 @@
+const STORAGE_KEY = "sigf_sts_mock_db";
+
+const seedData = {
+  sectors: [
+    {
+      id: "sec-001",
+      name: "Recursos Humanos",
+      unit: "Sede Central",
+      isActive: true,
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "sec-002",
+      name: "Operações",
+      unit: "Unidade Provincial",
+      isActive: true,
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  workers: [
+    {
+      id: "wrk-001",
+      fullName: "Ana Pereira",
+      sectorId: "sec-001",
+      unit: "Sede Central",
+      position: "Especialista de RH",
+      vacationBalance: 18,
+      supervisorId: "wrk-003",
+      status: "active",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "wrk-002",
+      fullName: "Carlos Silva",
+      sectorId: "sec-002",
+      unit: "Unidade Provincial",
+      position: "Coordenador Operacional",
+      vacationBalance: 23,
+      supervisorId: "wrk-004",
+      status: "active",
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  users: [
+    {
+      id: "usr-001",
+      workerId: "wrk-003",
+      email: "supervisor@sts.org",
+      displayName: "Supervisor Geral",
+      role: "SUPERVISOR",
+      status: "active",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "usr-002",
+      workerId: "wrk-005",
+      email: "rh@sts.org",
+      displayName: "Recursos Humanos",
+      role: "RH",
+      status: "active",
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  vacationRequests: [
+    {
+      id: "vac-001",
+      workerId: "wrk-001",
+      startDate: "2024-06-01",
+      endDate: "2024-06-10",
+      status: "approved",
+      approverId: "usr-002",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "vac-002",
+      workerId: "wrk-002",
+      startDate: "2024-07-15",
+      endDate: "2024-07-25",
+      status: "pending",
+      approverId: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  notifications: [
+    {
+      id: "not-001",
+      type: "approval",
+      message: "Pedido de férias vac-002 aguarda aprovação.",
+      relatedEntityId: "vac-002",
+      createdAt: new Date().toISOString(),
+      read: false,
+    },
+  ],
+  auditLogs: [],
+  settings: {
+    highBalanceThreshold: 25,
+    leaveYearStart: "2024-01-01",
+  },
+};
+
+const memoryFallback = { ...seedData };
+
+const hasLocalStorage = () => typeof window !== "undefined" && "localStorage" in window;
+
+const loadFromStorage = () => {
+  if (!hasLocalStorage()) {
+    return memoryFallback;
+  }
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (!raw) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seedData));
+    return { ...seedData };
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    console.warn("Não foi possível carregar dados do storage. Restaurando dados padrão.", error);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seedData));
+    return { ...seedData };
+  }
+};
+
+const persistToStorage = (payload) => {
+  if (!hasLocalStorage()) {
+    Object.assign(memoryFallback, payload);
+    return;
+  }
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+};
+
+export const mockDb = {
+  snapshot() {
+    const state = loadFromStorage();
+    return { ...state };
+  },
+  get(collection) {
+    const state = loadFromStorage();
+    return state[collection] ? [...state[collection]] : [];
+  },
+  set(collection, records) {
+    const state = loadFromStorage();
+    state[collection] = records;
+    persistToStorage(state);
+    if (Array.isArray(records)) {
+      return [...records];
+    }
+    return { ...records };
+  },
+  push(collection, record) {
+    const state = loadFromStorage();
+    state[collection] = state[collection] ? [...state[collection], record] : [record];
+    persistToStorage(state);
+    return record;
+  },
+  update(collection, recordId, updater) {
+    const state = loadFromStorage();
+    const items = state[collection] || [];
+    const index = items.findIndex((item) => item.id === recordId);
+    if (index === -1) {
+      throw new Error(`Registo ${recordId} não encontrado em ${collection}.`);
+    }
+    const updated = { ...items[index], ...updater(items[index]) };
+    items[index] = updated;
+    state[collection] = items;
+    persistToStorage(state);
+    return updated;
+  },
+  remove(collection, recordId) {
+    const state = loadFromStorage();
+    const remaining = (state[collection] || []).filter((item) => item.id !== recordId);
+    state[collection] = remaining;
+    persistToStorage(state);
+    return true;
+  },
+};
+
+export const generateId = (prefix) => `${prefix}-${Math.random().toString(16).slice(2, 8)}`;

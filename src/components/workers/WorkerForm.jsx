@@ -1,0 +1,102 @@
+import React from "react";
+import FormSection from "../common/FormSection";
+
+function WorkerForm({ value, onChange, sectors }) {
+  const handleChange = (field, fieldValue) => {
+    onChange({
+      ...value,
+      [field]: fieldValue,
+    });
+  };
+
+  return (
+    <form className="space-y-6">
+      <FormSection title="Dados Pessoais">
+        <div className="col-span-2">
+          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+            Nome Completo
+          </label>
+          <input
+            type="text"
+            value={value.fullName || ""}
+            onChange={(event) => handleChange("fullName", event.target.value)}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            placeholder="Nome Completo"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+            Unidade Sanitária
+          </label>
+          <input
+            type="text"
+            value={value.unit || ""}
+            onChange={(event) => handleChange("unit", event.target.value)}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            placeholder="Unidade Sanitária"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+            Posição
+          </label>
+          <input
+            type="text"
+            value={value.position || ""}
+            onChange={(event) => handleChange("position", event.target.value)}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            placeholder="Posição"
+          />
+        </div>
+      </FormSection>
+
+      <FormSection title="Vinculação">
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+            Sector de Trabalho
+          </label>
+          <select
+            value={value.sectorId || ""}
+            onChange={(event) => handleChange("sectorId", event.target.value)}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+          >
+            <option value="">Selecione um sector</option>
+            {sectors.map((sector) => (
+              <option key={sector.id} value={sector.id}>
+                {sector.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+            Saldo de Férias
+          </label>
+          <input
+            type="number"
+            min={0}
+            value={value.vacationBalance || 0}
+            onChange={(event) =>
+              handleChange("vacationBalance", Number(event.target.value))
+            }
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+            Supervisor
+          </label>
+          <input
+            type="text"
+            value={value.supervisorId || ""}
+            onChange={(event) => handleChange("supervisorId", event.target.value)}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            placeholder="ID ou nome do supervisor"
+          />
+        </div>
+      </FormSection>
+    </form>
+  );
+}
+
+export default WorkerForm;

@@ -33,13 +33,17 @@ function SubMenu({ menu, ...props }) {
         }
         className="flex flex-col pl-[39px] text-[0.7rem] h-0 overflow-hidden"
       >
-        {menu.submenu.map((sm) => (
-          <li key={sm.label} onClick={props.props.toggle}>
-            <NavLink to={`${menu.path}/${sm.path}`} className="link">
-              {sm.label}
-            </NavLink>
-          </li>
-        ))}
+        {menu.submenu.map((sm) => {
+          const targetPath = sm.path ? `${menu.path}/${sm.path}` : menu.path;
+          return (
+            <li key={sm.label} onClick={props.props.toggle}>
+              <NavLink to={targetPath} className="link flex items-center gap-2">
+                {sm.icon && <FontAwesomeIcon icon={sm.icon} className="w-3 h-3" />}
+                {sm.label}
+              </NavLink>
+            </li>
+          );
+        })}
       </motion.ul>
     </div>
   );

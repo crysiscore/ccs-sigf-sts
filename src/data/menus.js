@@ -1,11 +1,27 @@
-import { faPage4, faWindows } from "@fortawesome/free-brands-svg-icons";
 import {
   faTachometer,
-  faTable,
-  faLock,
-  faNoteSticky,
-  faNotdef
+  faUsers,
+  faUmbrellaBeach,
+  faSitemap,
+  faUserShield,
+  faFileImport,
+  faBell,
+  faChartPie,
+  faRightFromBracket,
+  faGear,
+  faHistory,
+  faTableList,
+  faFileCirclePlus,
+  faClipboardList,
+  faChartLine,
+  faCloudArrowDown,
+  faIdBadge,
+  faListCheck,
+  faLaptopFile,
+  faCalendarDays,
+  faUserPlus,
 } from "@fortawesome/free-solid-svg-icons";
+import { faMicrosoft } from "@fortawesome/free-brands-svg-icons";
 
 const initMenu = [
   {
@@ -14,45 +30,102 @@ const initMenu = [
     icon: faTachometer,
   },
   {
-    label: 'Halaman'
+    label: "Gestão",
   },
   {
-    label: "Blank",
-    path: "/blank",
-    icon: faPage4,
+    label: "Trabalhadores",
+    icon: faUsers,
+    path: "/workers",
+    submenu: [
+      { label: "Listagem", path: "", icon: faTableList },
+      { label: "Novo Trabalhador", path: "new", icon: faFileCirclePlus },
+      { label: "Importação Excel", path: "import", icon: faFileImport },
+      { label: "Saldo Elevado", path: "high-balance", icon: faClipboardList },
+    ],
   },
   {
-    label: "404",
-    path: "/404",
-    icon: faNotdef,
-  },
-  
-  {
-    label: 'Tabel dan Form'
-  },
-  {
-    label: "Form",
-    path: "/form",
-    icon: faWindows,
+    label: "Pedidos de Férias",
+    icon: faUmbrellaBeach,
+    path: "/vacations",
+    submenu: [
+      { label: "Listagem", path: "", icon: faTableList },
+      { label: "Novo Pedido", path: "new", icon: faFileCirclePlus },
+      { label: "Aprovações", path: "approvals", icon: faListCheck },
+      { label: "Calendário", path: "calendar", icon: faCalendarDays },
+      { label: "Exportações", path: "export", icon: faCloudArrowDown },
+    ],
   },
   {
-    label: "Tabel",
-    path: "/table",
-    icon: faTable,
+    label: "Sectores de Trabalho",
+    icon: faSitemap,
+    path: "/sectors",
+    submenu: [
+      { label: "Listagem", path: "", icon: faTableList },
+      { label: "Novo Sector", path: "new", icon: faFileCirclePlus },
+    ],
   },
-
   {
-    label: 'Otentikasi'
+    label: "Utilizadores",
+    icon: faUserShield,
+    path: "/admin",
+    submenu: [
+      { label: "Listagem", path: "users", icon: faTableList },
+      { label: "Novo Utilizador", path: "users/new", icon: faUserPlus },
+    ],
   },
   {
-    label: "Login",
+    label: "Relatórios e Monitoria",
+  },
+  {
+    label: "Dashboard Analítico",
+    path: "/reports",
+    icon: faChartLine,
+  },
+  {
+    label: "Construtor de Relatórios",
+    path: "/reports/builder",
+    icon: faChartPie,
+  },
+  {
+    label: "Notificações",
+    path: "/notifications",
+    icon: faBell,
+  },
+  {
+    label: "Histórico de Alterações",
+    path: "/audit",
+    icon: faHistory,
+  },
+  {
+    label: "Configuração",
+    icon: faGear,
+    path: "/settings",
+    submenu: [
+      { label: "Parâmetros Gerais", path: "", icon: faLaptopFile },
+    ],
+  },
+  {
+    label: "Perfil",
+    path: "/profile",
+    icon: faIdBadge,
+  },
+  {
+    label: "Autenticação",
+  },
+  {
+    label: "Entrar com Microsoft 365",
     path: "/auth/login",
-    icon: faLock,
+    icon: faMicrosoft,
   },
   {
-    label: "Register",
+    label: "Criar Conta",
     path: "/auth/register",
-    icon: faNoteSticky,
+    icon: faUserPlus,
+  },
+  {
+    label: "Sair",
+    path: "/auth/logout",
+    icon: faRightFromBracket,
   },
 ];
 

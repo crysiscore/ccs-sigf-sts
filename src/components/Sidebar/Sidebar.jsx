@@ -35,7 +35,7 @@ function Sidebar({ ...props }) {
   };
 
   const logout = () => {
-    navigate("/auth/login");
+    navigate("/auth/logout");
   };
 
   return (
@@ -47,7 +47,7 @@ function Sidebar({ ...props }) {
         {/* Sidebar wrapper */}
         <div className="md:w-64 border-r-2 border-gray-100 h-full flex-col flex flex-shrink-0">
           {/* Logo */}
-          <SidebarLogo toggle={props.toggle} icon={faLeaf} text="Laravel" />
+          <SidebarLogo toggle={props.toggle} icon={faLeaf} text="SIGF-STS" />
 
           {/* Search Menu */}
           <SidebarSearch

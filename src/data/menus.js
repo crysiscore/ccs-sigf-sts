@@ -7,7 +7,6 @@ import {
   faFileImport,
   faBell,
   faChartPie,
-  faRightFromBracket,
   faGear,
   faHistory,
   faTableList,
@@ -21,7 +20,6 @@ import {
   faCalendarDays,
   faUserPlus,
 } from "@fortawesome/free-solid-svg-icons";
-import { faMicrosoft } from "@fortawesome/free-brands-svg-icons";
 
 const initMenu = [
   {
@@ -50,7 +48,7 @@ const initMenu = [
     submenu: [
       { label: "Listagem", path: "", icon: faTableList },
       { label: "Novo Pedido", path: "new", icon: faFileCirclePlus },
-      { label: "Aprovações", path: "approvals", icon: faListCheck },
+      { label: "Aprovações", path: "approvals", icon: faListCheck, roles: ["ADMIN", "RH"] },
       { label: "Calendário", path: "calendar", icon: faCalendarDays },
       { label: "Exportações", path: "export", icon: faCloudArrowDown },
     ],
@@ -59,6 +57,7 @@ const initMenu = [
     label: "Sectores de Trabalho",
     icon: faSitemap,
     path: "/sectors",
+    roles: ["ADMIN", "RH"],
     submenu: [
       { label: "Listagem", path: "", icon: faTableList },
       { label: "Novo Sector", path: "new", icon: faFileCirclePlus },
@@ -68,6 +67,7 @@ const initMenu = [
     label: "Utilizadores",
     icon: faUserShield,
     path: "/admin",
+    roles: ["ADMIN", "RH"],
     submenu: [
       { label: "Listagem", path: "users", icon: faTableList },
       { label: "Novo Utilizador", path: "users/new", icon: faUserPlus },
@@ -100,6 +100,7 @@ const initMenu = [
     label: "Configuração",
     icon: faGear,
     path: "/settings",
+    roles: ["ADMIN", "RH"],
     submenu: [
       { label: "Parâmetros Gerais", path: "", icon: faLaptopFile },
     ],
@@ -108,24 +109,6 @@ const initMenu = [
     label: "Perfil",
     path: "/profile",
     icon: faIdBadge,
-  },
-  {
-    label: "Autenticação",
-  },
-  {
-    label: "Entrar com Microsoft 365",
-    path: "/auth/login",
-    icon: faMicrosoft,
-  },
-  {
-    label: "Criar Conta",
-    path: "/auth/register",
-    icon: faUserPlus,
-  },
-  {
-    label: "Sair",
-    path: "/auth/logout",
-    icon: faRightFromBracket,
   },
 ];
 

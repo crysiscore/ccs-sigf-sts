@@ -7,9 +7,13 @@ import { vacationService } from "../../services/vacationService";
 import { workerService } from "../../services/workerService";
 import { sectorService } from "../../services/sectorService";
 import { notificationService } from "../../services/notificationService";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 function VacationListPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const currentRole = (user?.role || "").toUpperCase();
+  const currentUserId = user?.id || null;
   const [filters, setFilters] = useState({ workerId: "all", sectorId: "all", status: "all" });
   const [requests, setRequests] = useState([]);
   const [workers, setWorkers] = useState([]);
@@ -64,7 +68,7 @@ function VacationListPage() {
   };
 
   const handleApprove = async (request) => {
-    await vacationService.approve(request.id, "usr-002");
+    await vacationService.approve(request.id, currentUserId);
     await notificationService.create({
       type: "approval",
       message: `Pedido de férias ${request.id} aprovado.`,
@@ -74,7 +78,7 @@ function VacationListPage() {
   };
 
   const handleReject = async (request) => {
-    await vacationService.reject(request.id, "usr-002", "Rejeitado automaticamente");
+    await vacationService.reject(request.id, currentUserId, "Rejeitado automaticamente");
     loadRequests(filters);
   };
 
@@ -120,6 +124,7 @@ function VacationListPage() {
           onSelect={(request) => navigate(`/vacations/${request.id}/edit`)}
           onApprove={handleApprove}
           onReject={handleReject}
+          currentRole={currentRole}
         />
       )}
     </div>

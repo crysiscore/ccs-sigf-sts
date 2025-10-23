@@ -8,13 +8,16 @@ const workerEndpoint = "/workers";
 const sortByName = (left, right) =>
   left.fullName.localeCompare(right.fullName, "pt");
 
-const mapWorkerFilters = ({ sectorId, status, search }) => {
+const mapWorkerFilters = ({ sectorId, status, search, supervisorId }) => {
   const filters = [];
   if (sectorId && sectorId !== "all") {
     filters.push((worker) => worker.sectorId === sectorId);
   }
   if (status && status !== "all") {
     filters.push((worker) => worker.status === status);
+  }
+  if (supervisorId) {
+    filters.push((worker) => worker.supervisorId === supervisorId);
   }
   if (search) {
     const normalized = search.toLowerCase();
@@ -91,12 +94,12 @@ export const workerService = {
     }
     return created;
   },
-  async listWithHighBalance(threshold) {
+  async listWithHighBalance(threshold, supervisorId) {
     const value =
       typeof threshold === "number"
         ? threshold
         : mockDb.snapshot().settings.highBalanceThreshold;
-    const workers = await this.list();
+    const workers = await this.list({ supervisorId });
     return workers.filter((worker) => worker.vacationBalance >= value);
   },
 };

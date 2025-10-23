@@ -3,8 +3,11 @@ import PageHeader from "../../components/common/PageHeader";
 import VacationTable from "../../components/vacations/VacationTable";
 import { vacationService } from "../../services/vacationService";
 import { workerService } from "../../services/workerService";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 function VacationApprovalsPage() {
+  const { user } = useAuth();
+  const currentUserId = user?.id || null;
   const [requests, setRequests] = useState([]);
   const [workers, setWorkers] = useState([]);
 
@@ -28,12 +31,12 @@ function VacationApprovalsPage() {
   }, []);
 
   const handleApprove = async (request) => {
-    await vacationService.approve(request.id, "usr-002");
+    await vacationService.approve(request.id, currentUserId);
     setRequests((current) => current.filter((item) => item.id !== request.id));
   };
 
   const handleReject = async (request) => {
-    await vacationService.reject(request.id, "usr-002", "Rejeitado no ecrã de aprovações");
+    await vacationService.reject(request.id, currentUserId, "Rejeitado no ecrã de aprovações");
     setRequests((current) => current.filter((item) => item.id !== request.id));
   };
 

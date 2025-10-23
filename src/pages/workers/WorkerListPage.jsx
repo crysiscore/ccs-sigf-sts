@@ -8,9 +8,13 @@ import WorkerBalanceHighlight from "../../components/workers/WorkerBalanceHighli
 import { workerService } from "../../services/workerService";
 import { sectorService } from "../../services/sectorService";
 import { settingsService } from "../../services/settingsService";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 function WorkerListPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const currentRole = (user?.role || "").toUpperCase();
+  const currentSupervisorId = user?.workerId || null;
   const [filters, setFilters] = useState({ search: "", status: "all", sectorId: "all" });
   const [workers, setWorkers] = useState([]);
   const [sectors, setSectors] = useState([]);
@@ -36,11 +40,15 @@ function WorkerListPage() {
     const run = async () => {
       setLoading(true);
       try {
-        const records = await workerService.list({
+        const requestFilters = {
           ...filters,
           sectorId: filters.sectorId === "all" ? undefined : filters.sectorId,
           status: filters.status === "all" ? undefined : filters.status,
-        });
+        };
+        if (currentRole === "SUPERVISOR" && currentSupervisorId) {
+          requestFilters.supervisorId = currentSupervisorId;
+        }
+        const records = await workerService.list(requestFilters);
         const withSectorNames = records.map((worker) => {
           const sector = sectors.find((item) => item.id === worker.sectorId);
           return {
@@ -54,7 +62,7 @@ function WorkerListPage() {
       }
     };
     run();
-  }, [filters, sectors]);
+  }, [filters, sectors, currentRole, currentSupervisorId]);
 
   const handleFilterChange = (patch) => {
     setFilters((previous) => ({ ...previous, ...patch }));

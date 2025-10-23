@@ -3,17 +3,20 @@ import { mockDb } from "./mockDb";
 
 const ENDPOINT = "/auth";
 
-const findUserByEmail = (email) => {
-  const normalized = email.trim().toLowerCase();
-  return mockDb.get("users").find((user) => user.email.toLowerCase() === normalized);
-};
-
 export const authService = {
-  async loginWithMicrosoft(email) {
+  async loginWithMicrosoft(accessToken, profile = {}) {
     if (apiClient.hasRemoteApi()) {
-      return apiClient.post(`${ENDPOINT}/m365`, { email });
+      const payload = accessToken
+        ? { accessToken }
+        : { email: profile.email, displayName: profile.displayName || profile.name };
+      return apiClient.post(`${ENDPOINT}/m365`, payload);
     }
-    const user = findUserByEmail(email);
+
+    const email = profile.email || "";
+    const normalized = email.trim().toLowerCase();
+    const user = mockDb
+      .get("users")
+      .find((item) => item.email.toLowerCase() === normalized);
     if (!user) {
       throw new Error("Credenciais inválidas ou utilizador não encontrado.");
     }
@@ -28,4 +31,12 @@ export const authService = {
     }
     return Promise.resolve(true);
   },
+  async me() {
+    if (!apiClient.hasRemoteApi()) {
+      throw new Error("Base URL da API não configurada.");
+    }
+    return apiClient.get(`${ENDPOINT}/me`);
+  },
 };
+
+export default authService;

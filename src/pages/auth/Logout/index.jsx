@@ -1,20 +1,21 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { authService } from "../../../services/authService";
+import { useAuth } from "../../../context/AuthContext.jsx";
 
 function LogoutPage() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   useEffect(() => {
     const performLogout = async () => {
       try {
-        await authService.logout();
+        await logout();
       } finally {
         navigate("/auth/login", { replace: true });
       }
     };
     performLogout();
-  }, [navigate]);
+  }, [logout, navigate]);
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-slate-50">

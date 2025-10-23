@@ -5,6 +5,8 @@ const defaultHeaders = {
   "Content-Type": "application/json",
 };
 
+let authToken = null;
+
 const hasRemoteApi = () => Boolean(API_BASE_URL);
 
 const toQueryString = (params = {}) => {
@@ -26,6 +28,14 @@ const buildUrl = (path, params) => {
   return `${API_BASE_URL}${path}${toQueryString(params)}`;
 };
 
+const buildHeaders = (headers = {}) => {
+  const merged = { ...defaultHeaders, ...headers };
+  if (authToken) {
+    merged.Authorization = `Bearer ${authToken}`;
+  }
+  return merged;
+};
+
 const handleResponse = async (response) => {
   if (!response.ok) {
     const message = await response.text();
@@ -39,13 +49,22 @@ const handleResponse = async (response) => {
 
 export const apiClient = {
   hasRemoteApi,
+  setAuthToken(token) {
+    authToken = token;
+  },
+  clearAuthToken() {
+    authToken = null;
+  },
+  getAuthToken() {
+    return authToken;
+  },
   async get(path, options = {}) {
     if (!hasRemoteApi()) {
       throw new Error("Base URL da API não configurada.");
     }
     const response = await fetch(buildUrl(path, options.params), {
       method: "GET",
-      headers: { ...defaultHeaders, ...options.headers },
+      headers: buildHeaders(options.headers),
     });
     return handleResponse(response);
   },
@@ -56,7 +75,7 @@ export const apiClient = {
     const response = await fetch(buildUrl(path), {
       method: "POST",
       body: JSON.stringify(body),
-      headers: { ...defaultHeaders, ...options.headers },
+      headers: buildHeaders(options.headers),
     });
     return handleResponse(response);
   },
@@ -67,7 +86,7 @@ export const apiClient = {
     const response = await fetch(buildUrl(path), {
       method: "PUT",
       body: JSON.stringify(body),
-      headers: { ...defaultHeaders, ...options.headers },
+      headers: buildHeaders(options.headers),
     });
     return handleResponse(response);
   },
@@ -78,7 +97,7 @@ export const apiClient = {
     const response = await fetch(buildUrl(path), {
       method: "PATCH",
       body: JSON.stringify(body),
-      headers: { ...defaultHeaders, ...options.headers },
+      headers: buildHeaders(options.headers),
     });
     return handleResponse(response);
   },
@@ -88,7 +107,7 @@ export const apiClient = {
     }
     const response = await fetch(buildUrl(path), {
       method: "DELETE",
-      headers: { ...defaultHeaders, ...options.headers },
+      headers: buildHeaders(options.headers),
     });
     return handleResponse(response);
   },

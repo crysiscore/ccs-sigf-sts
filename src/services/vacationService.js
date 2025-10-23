@@ -9,10 +9,16 @@ const statusOrder = ["pending", "approved", "rejected", "cancelled"];
 const sortByStatus = (left, right) =>
   statusOrder.indexOf(left.status) - statusOrder.indexOf(right.status);
 
-const filterFns = ({ workerId, sectorId, status, startDate, endDate }) => {
+const filterFns = ({ workerId, sectorId, status, startDate, endDate, supervisorId }) => {
   const fns = [];
   if (workerId) {
     fns.push((request) => request.workerId === workerId);
+  }
+  if (supervisorId) {
+    fns.push((request) => {
+      const worker = mockDb.get("workers").find((item) => item.id === request.workerId);
+      return worker ? worker.supervisorId === supervisorId : false;
+    });
   }
   if (status && status !== "all") {
     fns.push((request) => request.status === status);
@@ -94,9 +100,15 @@ export const vacationService = {
     return Promise.resolve(record);
   },
   async approve(requestId, approverId) {
+    if (apiClient.hasRemoteApi()) {
+      return apiClient.post(`${ENDPOINT}/${requestId}/approve`);
+    }
     return this.update(requestId, { status: "approved", approverId });
   },
   async reject(requestId, approverId, reason) {
+    if (apiClient.hasRemoteApi()) {
+      return apiClient.post(`${ENDPOINT}/${requestId}/reject`, { reason });
+    }
     return this.update(requestId, {
       status: "rejected",
       approverId,
@@ -104,6 +116,11 @@ export const vacationService = {
     });
   },
   async cancel(requestId, reason) {
+    if (apiClient.hasRemoteApi()) {
+      return apiClient.post(`${ENDPOINT}/${requestId}/cancel`, {
+        cancelReason: reason,
+      });
+    }
     return this.update(requestId, { status: "cancelled", cancelReason: reason });
   },
   async export(format = "excel", filters = {}) {

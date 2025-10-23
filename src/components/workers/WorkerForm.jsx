@@ -1,13 +1,24 @@
 import React from "react";
 import FormSection from "../common/FormSection";
 
-function WorkerForm({ value, onChange, sectors }) {
+function WorkerForm({
+  value,
+  onChange,
+  sectors,
+  supervisors = [],
+  currentRole,
+  supervisorDisplayName,
+}) {
   const handleChange = (field, fieldValue) => {
     onChange({
       ...value,
       [field]: fieldValue,
     });
   };
+
+  const isSupervisorRole = currentRole === "SUPERVISOR";
+  const hasSupervisorOptions =
+    Array.isArray(supervisors) && supervisors.length > 0 && !isSupervisorRole;
 
   return (
     <form className="space-y-6">
@@ -22,6 +33,7 @@ function WorkerForm({ value, onChange, sectors }) {
             onChange={(event) => handleChange("fullName", event.target.value)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
             placeholder="Nome Completo"
+            required
           />
         </div>
         <div>
@@ -59,6 +71,7 @@ function WorkerForm({ value, onChange, sectors }) {
             value={value.sectorId || ""}
             onChange={(event) => handleChange("sectorId", event.target.value)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            required
           >
             <option value="">Selecione um sector</option>
             {sectors.map((sector) => (
@@ -86,13 +99,39 @@ function WorkerForm({ value, onChange, sectors }) {
           <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
             Supervisor
           </label>
-          <input
-            type="text"
-            value={value.supervisorId || ""}
-            onChange={(event) => handleChange("supervisorId", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
-            placeholder="ID ou nome do supervisor"
-          />
+          {isSupervisorRole ? (
+            <input
+              type="text"
+              value={
+                supervisorDisplayName ||
+                value.supervisorId ||
+                "Supervisor não associado"
+              }
+              readOnly
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-100 text-slate-600"
+            />
+          ) : hasSupervisorOptions ? (
+            <select
+              value={value.supervisorId || ""}
+              onChange={(event) => handleChange("supervisorId", event.target.value)}
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            >
+              <option value="">Selecione um supervisor</option>
+              {supervisors.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={value.supervisorId || ""}
+              onChange={(event) => handleChange("supervisorId", event.target.value)}
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+              placeholder="ID ou nome do supervisor"
+            />
+          )}
         </div>
       </FormSection>
     </form>

@@ -17,11 +17,15 @@ import { vacationService } from "../services/vacationService";
 import { notificationService } from "../services/notificationService";
 import { workerService } from "../services/workerService";
 import { settingsService } from "../services/settingsService";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function Dashboard() {
   const avatar =
     "https://images.unsplash.com/photo-1491528323818-fdd1faba62cc?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80";
   const [sidebarToggle] = useOutletContext();
+  const { user } = useAuth();
+  const currentRole = (user?.role || "").toUpperCase();
+  const currentSupervisorId = user?.workerId || null;
   const [stats, setStats] = useState(null);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -32,11 +36,19 @@ function Dashboard() {
     const load = async () => {
       const [indicators, pending, notificationRecords, settings, highBalance] =
         await Promise.all([
-          reportService.dashboard(),
-          vacationService.list({ status: "pending" }),
+          reportService.dashboard({
+            supervisorId: currentRole === "SUPERVISOR" ? currentSupervisorId : undefined,
+          }),
+          vacationService.list({
+            status: "pending",
+            supervisorId: currentRole === "SUPERVISOR" ? currentSupervisorId : undefined,
+          }),
           notificationService.list({ unreadOnly: true }),
           settingsService.getSettings(),
-          workerService.listWithHighBalance(),
+          workerService.listWithHighBalance(
+            undefined,
+            currentRole === "SUPERVISOR" ? currentSupervisorId : undefined
+          ),
         ]);
       setStats(indicators);
       setPendingRequests(pending.slice(0, 5));
@@ -47,7 +59,7 @@ function Dashboard() {
       setHighBalanceWorkers(highBalance);
     };
     load();
-  }, []);
+  }, [currentRole, currentSupervisorId]);
 
   return (
     <main className="h-full">

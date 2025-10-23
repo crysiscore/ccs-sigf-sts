@@ -28,6 +28,7 @@ function UserForm({ value, onChange, workers }) {
             onChange={(event) => handleChange("email", event.target.value)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
             placeholder="nome@organização.org"
+            required
           />
         </div>
         <div>
@@ -50,6 +51,7 @@ function UserForm({ value, onChange, workers }) {
             value={value.role || ""}
             onChange={(event) => handleChange("role", event.target.value)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            required
           >
             <option value="">Selecione um perfil</option>
             {roleOptions.map((role) => (

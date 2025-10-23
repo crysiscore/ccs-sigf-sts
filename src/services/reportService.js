@@ -3,9 +3,17 @@ import { mockDb } from "./mockDb";
 
 const ENDPOINT = "/reports";
 
-const buildIndicators = () => {
-  const workers = mockDb.get("workers");
-  const vacations = mockDb.get("vacationRequests");
+const buildIndicators = (filters = {}) => {
+  const workers = mockDb.get("workers").filter((worker) =>
+    filters.supervisorId ? worker.supervisorId === filters.supervisorId : true
+  );
+  const vacations = mockDb
+    .get("vacationRequests")
+    .filter((request) =>
+      filters.supervisorId
+        ? workers.some((worker) => worker.id === request.workerId)
+        : true
+    );
   const pending = vacations.filter((item) => item.status === "pending").length;
   const approved = vacations.filter((item) => item.status === "approved").length;
   const meanBalance =
@@ -20,11 +28,11 @@ const buildIndicators = () => {
 };
 
 export const reportService = {
-  async dashboard() {
+  async dashboard(filters = {}) {
     if (apiClient.hasRemoteApi()) {
-      return apiClient.get(`${ENDPOINT}/dashboard`);
+      return apiClient.get(`${ENDPOINT}/dashboard`, { params: filters });
     }
-    return Promise.resolve(buildIndicators());
+    return Promise.resolve(buildIndicators(filters));
   },
   async list(filters = {}) {
     if (apiClient.hasRemoteApi()) {

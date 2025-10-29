@@ -10,7 +10,14 @@ function WorkerImportForm({ onImport }) {
     const lines = text.split(/\r?\n/).filter(Boolean);
     const [headerLine, ...dataLines] = lines;
     const headers = headerLine.split(",").map((item) => item.trim());
-    const expected = ["fullName", "sectorId", "unit", "position", "vacationBalance", "supervisorId"];
+    const expected = [
+      "fullName",
+      "sectorId",
+      "healthUnitId",
+      "position",
+      "vacationBalance",
+      "supervisorId",
+    ];
     const missing = expected.filter((field) => !headers.includes(field));
     if (missing.length) {
       throw new Error(`Cabeçalho inválido. Campos em falta: ${missing.join(", ")}`);
@@ -60,7 +67,7 @@ function WorkerImportForm({ onImport }) {
       {!rows.length ? (
         <EmptyState
           title="Nenhum ficheiro processado"
-          description="Selecione um ficheiro CSV com as colunas: fullName, sectorId, unit, position, vacationBalance, supervisorId."
+          description="Selecione um ficheiro CSV com as colunas: fullName, sectorId, healthUnitId, position, vacationBalance, supervisorId."
         />
       ) : (
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
@@ -73,7 +80,7 @@ function WorkerImportForm({ onImport }) {
                 <tr>
                   <th className="px-3 py-2 text-left">Nome</th>
                   <th className="px-3 py-2 text-left">Sector</th>
-                  <th className="px-3 py-2 text-left">Unidade</th>
+                  <th className="px-3 py-2 text-left">Unidade Sanitária (ID)</th>
                   <th className="px-3 py-2 text-left">Posição</th>
                   <th className="px-3 py-2 text-left">Saldo</th>
                   <th className="px-3 py-2 text-left">Supervisor</th>
@@ -84,7 +91,7 @@ function WorkerImportForm({ onImport }) {
                   <tr key={`${row.fullName}-${index}`}>
                     <td className="px-3 py-2">{row.fullName}</td>
                     <td className="px-3 py-2">{row.sectorId}</td>
-                    <td className="px-3 py-2">{row.unit}</td>
+                    <td className="px-3 py-2">{row.healthUnitId}</td>
                     <td className="px-3 py-2">{row.position}</td>
                     <td className="px-3 py-2">{row.vacationBalance}</td>
                     <td className="px-3 py-2">{row.supervisorId}</td>

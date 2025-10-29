@@ -5,6 +5,7 @@ import WorkerForm from "../../components/workers/WorkerForm";
 import { workerService } from "../../services/workerService";
 import { sectorService } from "../../services/sectorService";
 import { userService } from "../../services/userService";
+import { locationService } from "../../services/locationService";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 function WorkerFormPage({ mode = "create" }) {
@@ -14,10 +15,11 @@ function WorkerFormPage({ mode = "create" }) {
   const { user } = useAuth();
   const currentRole = (user?.role || "").toUpperCase();
   const [sectors, setSectors] = useState([]);
+  const [healthUnits, setHealthUnits] = useState([]);
   const [supervisors, setSupervisors] = useState([]);
   const [form, setForm] = useState({
     fullName: "",
-    unit: "",
+    healthUnitId: "",
     position: "",
     sectorId: "",
     vacationBalance: 0,
@@ -28,8 +30,25 @@ function WorkerFormPage({ mode = "create" }) {
 
   useEffect(() => {
     const load = async () => {
-      const sectorRecords = await sectorService.list();
-      setSectors(sectorRecords);
+      try {
+        const [sectorRecords, unitRecords] = await Promise.all([
+          sectorService.list(),
+          locationService.listHealthUnits({ includeInactive: true }),
+        ]);
+        setSectors(sectorRecords);
+        setHealthUnits(
+          unitRecords.map((unit) => ({
+            id: unit.id,
+            name: unit.name,
+            isActive: unit.isActive,
+            provinceId: unit.provinceId,
+            districtId: unit.districtId,
+          }))
+        );
+      } catch (error) {
+        console.warn("Não foi possível carregar sectores ou unidades sanitárias", error);
+        setHealthUnits([]);
+      }
     };
     load();
   }, []);
@@ -59,7 +78,7 @@ function WorkerFormPage({ mode = "create" }) {
         const worker = await workerService.findById(workerId);
         setForm({
           fullName: worker.fullName,
-          unit: worker.unit,
+          healthUnitId: worker.healthUnitId || "",
           position: worker.position,
           sectorId: worker.sectorId,
           vacationBalance: worker.vacationBalance,
@@ -84,6 +103,18 @@ function WorkerFormPage({ mode = "create" }) {
     }
   }, [currentRole, isEditMode, user?.workerId]);
 
+  useEffect(() => {
+    if (isEditMode) {
+      return;
+    }
+    if (!form.healthUnitId && healthUnits.length) {
+      setForm((previous) => ({
+        ...previous,
+        healthUnitId: String(healthUnits[0].id),
+      }));
+    }
+  }, [isEditMode, healthUnits, form.healthUnitId]);
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFeedback(null);
@@ -94,6 +125,10 @@ function WorkerFormPage({ mode = "create" }) {
     }
     if (!form.sectorId) {
       setFeedback({ type: "error", message: "Selecione o sector de trabalho." });
+      return;
+    }
+    if (!form.healthUnitId) {
+      setFeedback({ type: "error", message: "Selecione a unidade sanitária." });
       return;
     }
     setLoading(true);
@@ -158,6 +193,7 @@ function WorkerFormPage({ mode = "create" }) {
             value={form}
             onChange={setForm}
             sectors={sectors}
+            healthUnits={healthUnits}
             supervisors={supervisorOptions}
             currentRole={currentRole}
             supervisorDisplayName={user?.displayName || user?.email}

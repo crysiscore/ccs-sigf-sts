@@ -1,6 +1,32 @@
 const STORAGE_KEY = "sigf_sts_mock_db";
 
 const seedData = {
+  provinces: [
+    {
+      id: 1,
+      name: "Genérica",
+      isActive: true,
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  districts: [
+    {
+      id: 1,
+      name: "Genérico",
+      isActive: true,
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  healthUnits: [
+    {
+      id: 1,
+      provinceId: 1,
+      districtId: 1,
+      name: "Unidade Sanitária Genérica",
+      isActive: true,
+      updatedAt: new Date().toISOString(),
+    },
+  ],
   sectors: [
     {
       id: "sec-001",
@@ -22,7 +48,8 @@ const seedData = {
       id: "wrk-001",
       fullName: "Ana Pereira",
       sectorId: "sec-001",
-      unit: "Sede Central",
+      healthUnitId: 1,
+      healthUnitName: "Unidade Sanitária Genérica",
       position: "Especialista de RH",
       vacationBalance: 18,
       supervisorId: "wrk-agnaldo",
@@ -33,7 +60,8 @@ const seedData = {
       id: "wrk-002",
       fullName: "Carlos Silva",
       sectorId: "sec-002",
-      unit: "Unidade Provincial",
+      healthUnitId: 1,
+      healthUnitName: "Unidade Sanitária Genérica",
       position: "Coordenador Operacional",
       vacationBalance: 23,
       supervisorId: "wrk-salua",
@@ -44,7 +72,8 @@ const seedData = {
       id: "wrk-agnaldo",
       fullName: "Agnaldo Samuel",
       sectorId: "sec-001",
-      unit: "Sede Central",
+      healthUnitId: 1,
+      healthUnitName: "Unidade Sanitária Genérica",
       position: "Administrador de Sistemas",
       vacationBalance: 22,
       supervisorId: null,
@@ -55,7 +84,8 @@ const seedData = {
       id: "wrk-salua",
       fullName: "Salua Mamade",
       sectorId: "sec-001",
-      unit: "Sede Central",
+      healthUnitId: 1,
+      healthUnitName: "Unidade Sanitária Genérica",
       position: "Especialista de RH",
       vacationBalance: 20,
       supervisorId: null,
@@ -66,7 +96,8 @@ const seedData = {
       id: "wrk-arlinda",
       fullName: "Arlinda Chitlango",
       sectorId: "sec-001",
-      unit: "Sede Central",
+      healthUnitId: 1,
+      healthUnitName: "Unidade Sanitária Genérica",
       position: "Gestora de Recursos Humanos",
       vacationBalance: 18,
       supervisorId: null,
@@ -155,7 +186,7 @@ const seedData = {
   ],
   auditLogs: [],
   settings: {
-    highBalanceThreshold: 25,
+    highBalanceThreshold: 15,
     leaveYearStart: "2024-01-01",
   },
 };

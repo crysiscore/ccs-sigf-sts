@@ -21,6 +21,7 @@ import SettingsParametersPage from "../pages/settings/SettingsParametersPage";
 import AuditLogPage from "../pages/audit/AuditLogPage";
 import Profile from "../pages/Profile";
 import NotFound from "../pages/NotFound";
+import HealthUnitManagementPage from "../pages/health/HealthUnitManagementPage";
 
 export const protectedRoutes = [
   {
@@ -64,6 +65,13 @@ export const protectedRoutes = [
       { path: "users", element: <UserListPage /> },
       { path: "users/new", element: <UserFormPage mode="create" /> },
       { path: "users/:userId/edit", element: <UserFormPage mode="edit" /> },
+    ],
+  },
+  {
+    path: "health",
+    children: [
+      { index: true, element: <HealthUnitManagementPage /> },
+      { path: ":section", element: <HealthUnitManagementPage /> },
     ],
   },
   {

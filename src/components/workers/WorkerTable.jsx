@@ -1,7 +1,7 @@
 import React from "react";
 import EntityStatusBadge from "../common/EntityStatusBadge";
 
-function WorkerTable({ workers, onSelect, onEdit, onDeactivate }) {
+function WorkerTable({ workers, onSelect, onEdit, onDeactivate, onActivate }) {
   if (!workers.length) {
     return (
       <p className="text-sm text-slate-500">
@@ -17,7 +17,7 @@ function WorkerTable({ workers, onSelect, onEdit, onDeactivate }) {
           <tr>
             <th className="px-4 py-3 text-left">Nome</th>
             <th className="px-4 py-3 text-left">Sector</th>
-            <th className="px-4 py-3 text-left">Unidade</th>
+            <th className="px-4 py-3 text-left">Unidade Sanitária</th>
             <th className="px-4 py-3 text-left">Posição</th>
             <th className="px-4 py-3 text-left">Saldo</th>
             <th className="px-4 py-3 text-left">Estado</th>
@@ -37,7 +37,9 @@ function WorkerTable({ workers, onSelect, onEdit, onDeactivate }) {
                 </button>
               </td>
               <td className="px-4 py-3">{worker.sectorName || worker.sectorId}</td>
-              <td className="px-4 py-3">{worker.unit}</td>
+              <td className="px-4 py-3">
+                {worker.healthUnitName || "—"}
+              </td>
               <td className="px-4 py-3">{worker.position}</td>
               <td className="px-4 py-3">
                 <span className="font-semibold">{worker.vacationBalance}</span> dias
@@ -46,21 +48,38 @@ function WorkerTable({ workers, onSelect, onEdit, onDeactivate }) {
                 <EntityStatusBadge status={worker.status} />
               </td>
               <td className="px-4 py-3 text-right">
-                <div className="inline-flex gap-2">
+                <div className="inline-flex gap-2 justify-end">
                   <button
                     type="button"
-                    className="text-emerald-600 hover:text-emerald-700"
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-300"
                     onClick={() => onEdit?.(worker)}
+                    title="Editar trabalhador"
                   >
+                    <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                     Editar
                   </button>
-                  <button
-                    type="button"
-                    className="text-rose-500 hover:text-rose-600"
-                    onClick={() => onDeactivate?.(worker)}
-                  >
-                    Desativar
-                  </button>
+                  {((worker.status || "").toLowerCase() === "active" && onDeactivate) ? (
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 hover:border-rose-300"
+                      onClick={() => onDeactivate(worker)}
+                      title="Desativar trabalhador"
+                    >
+                      <span className="inline-block h-2 w-2 rounded-full bg-rose-500" />
+                      Desativar
+                    </button>
+                  ) : null}
+                  {((worker.status || "").toLowerCase() !== "active" && onActivate) ? (
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-600 transition hover:bg-sky-100 hover:border-sky-300"
+                      onClick={() => onActivate(worker)}
+                      title="Ativar trabalhador"
+                    >
+                      <span className="inline-block h-2 w-2 rounded-full bg-sky-500" />
+                      Ativar
+                    </button>
+                  ) : null}
                 </div>
               </td>
             </tr>

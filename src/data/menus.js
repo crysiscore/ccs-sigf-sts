@@ -19,6 +19,7 @@ import {
   faLaptopFile,
   faCalendarDays,
   faUserPlus,
+  faHospital,
 } from "@fortawesome/free-solid-svg-icons";
 
 const initMenu = [
@@ -39,6 +40,17 @@ const initMenu = [
       { label: "Novo Trabalhador", path: "new", icon: faFileCirclePlus },
       { label: "Importação Excel", path: "import", icon: faFileImport },
       { label: "Saldo Elevado", path: "high-balance", icon: faClipboardList },
+    ],
+  },
+  {
+    label: "Gestão de Unidades Sanitárias",
+    icon: faHospital,
+    path: "/health",
+    roles: ["ADMIN", "RH"],
+    submenu: [
+      { label: "Províncias", path: "provinces", icon: faTableList },
+      { label: "Distritos", path: "districts", icon: faTableList },
+      { label: "Unidades Sanitárias", path: "units", icon: faTableList },
     ],
   },
   {

@@ -8,6 +8,7 @@ import { workerService } from "../../services/workerService";
 import { sectorService } from "../../services/sectorService";
 import { notificationService } from "../../services/notificationService";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { exportToExcel } from "../../utils/exportExcel";
 
 function VacationListPage() {
   const navigate = useNavigate();
@@ -82,6 +83,21 @@ function VacationListPage() {
     loadRequests(filters);
   };
 
+  const handleExport = () => {
+    exportToExcel({
+      fileName: "Pedidos_de_Ferias",
+      columns: [
+        { header: "ID do Pedido", accessor: "id" },
+        { header: "Trabalhador", accessor: "workerName" },
+        { header: "Data de Início", accessor: "startDate" },
+        { header: "Data de Fim", accessor: "endDate" },
+        { header: "Total de Dias", accessor: (row) => row.totalDays ?? "" },
+        { header: "Estado", accessor: "status" },
+      ],
+      rows: requests,
+    });
+  };
+
   const actions = (
     <>
       <button
@@ -93,10 +109,11 @@ function VacationListPage() {
       </button>
       <button
         type="button"
-        className="px-4 py-2 rounded-lg border border-emerald-200 text-emerald-700 text-sm hover:bg-emerald-50"
-        onClick={() => navigate("/vacations/export")}
+        className="px-4 py-2 rounded-lg border border-emerald-200 text-emerald-700 text-sm hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed"
+        onClick={handleExport}
+        disabled={!requests.length}
       >
-        Exportar
+        Exportar Excel
       </button>
     </>
   );

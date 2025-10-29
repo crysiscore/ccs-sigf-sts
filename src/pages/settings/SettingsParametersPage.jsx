@@ -4,7 +4,7 @@ import SettingsForm from "../../components/settings/SettingsForm";
 import { settingsService } from "../../services/settingsService";
 
 function SettingsParametersPage() {
-  const [form, setForm] = useState({ highBalanceThreshold: 25, leaveYearStart: "" });
+  const [form, setForm] = useState({ highBalanceThreshold: 15, leaveYearStart: "" });
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -12,7 +12,7 @@ function SettingsParametersPage() {
     const load = async () => {
       const settings = await settingsService.getSettings();
       setForm({
-        highBalanceThreshold: settings?.highBalanceThreshold || 25,
+        highBalanceThreshold: settings?.highBalanceThreshold || 15,
         leaveYearStart: settings?.leaveYearStart || "",
         notifyPending: settings?.notifyPending || false,
         notifyUpcoming: settings?.notifyUpcoming || false,

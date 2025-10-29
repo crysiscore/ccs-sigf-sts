@@ -5,6 +5,7 @@ function WorkerForm({
   value,
   onChange,
   sectors,
+  healthUnits = [],
   supervisors = [],
   currentRole,
   supervisorDisplayName,
@@ -19,6 +20,7 @@ function WorkerForm({
   const isSupervisorRole = currentRole === "SUPERVISOR";
   const hasSupervisorOptions =
     Array.isArray(supervisors) && supervisors.length > 0 && !isSupervisorRole;
+  const availableHealthUnits = Array.isArray(healthUnits) ? healthUnits : [];
 
   return (
     <form className="space-y-6">
@@ -40,13 +42,30 @@ function WorkerForm({
           <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
             Unidade Sanitária
           </label>
-          <input
-            type="text"
-            value={value.unit || ""}
-            onChange={(event) => handleChange("unit", event.target.value)}
+          <select
+            value={value.healthUnitId || ""}
+            onChange={(event) =>
+              handleChange(
+                "healthUnitId",
+                event.target.value ? Number(event.target.value) : ""
+              )
+            }
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
-            placeholder="Unidade Sanitária"
-          />
+            required
+            disabled={!availableHealthUnits.length}
+          >
+            <option value="">Selecione uma unidade</option>
+            {availableHealthUnits.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
+          </select>
+          {!availableHealthUnits.length && (
+            <p className="text-xs text-rose-500 mt-1">
+              Nenhuma unidade sanitária disponível. Contacte o administrador.
+            </p>
+          )}
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">

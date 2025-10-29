@@ -10,7 +10,8 @@ const mapWorker = (row) => ({
   fullName: row.full_name,
   sectorId: row.sector_id,
   sectorName: row.sector_name,
-  unit: row.unit,
+  healthUnitId: row.health_unit_id,
+  healthUnitName: row.health_unit_name,
   position: row.position,
   vacationBalance: Number(row.vacation_balance),
   supervisorId: row.supervisor_id,
@@ -19,10 +20,28 @@ const mapWorker = (row) => ({
   updatedAt: row.updated_at,
 });
 
+const fetchDefaultHealthUnitId = async () => {
+  const { rows } = await query(
+    `SELECT id FROM unidade_sanitaria WHERE is_active = TRUE ORDER BY id ASC LIMIT 1`
+  );
+  return rows[0]?.id || null;
+};
+
+const resolveHealthUnitId = async (rawValue) => {
+  const parsed =
+    rawValue === null || rawValue === undefined || rawValue === ""
+      ? null
+      : Number(rawValue);
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return parsed;
+  }
+  return fetchDefaultHealthUnitId();
+};
+
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    const { sectorId, status, search, supervisorId } = req.query;
+    const { sectorId, status, search, supervisorId, healthUnitId } = req.query;
     const requesterRole = (req.user?.role || "").toUpperCase();
     const requesterWorkerId = req.user?.workerId;
     const conditions = [];
@@ -69,6 +88,12 @@ router.get(
       index += 1;
     }
 
+    if (healthUnitId) {
+      conditions.push(`w.health_unit_id = $${index}`);
+      values.push(healthUnitId);
+      index += 1;
+    }
+
     if (search) {
       conditions.push(`(w.full_name ILIKE $${index} OR w.position ILIKE $${index})`);
       values.push(`%${search}%`);
@@ -78,9 +103,10 @@ router.get(
     const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
     const { rows } = await query(
-      `SELECT w.*, s.name AS sector_name
+      `SELECT w.*, s.name AS sector_name, us.nome AS health_unit_name
        FROM workers w
        LEFT JOIN sectors s ON s.id = w.sector_id
+       LEFT JOIN unidade_sanitaria us ON us.id = w.health_unit_id
        ${whereClause}
        ORDER BY w.full_name ASC`,
       values
@@ -96,9 +122,10 @@ router.get(
   asyncHandler(async (req, res) => {
     const { id } = req.params;
     const { rows } = await query(
-      `SELECT w.*, s.name AS sector_name
+      `SELECT w.*, s.name AS sector_name, us.nome AS health_unit_name
        FROM workers w
        LEFT JOIN sectors s ON s.id = w.sector_id
+       LEFT JOIN unidade_sanitaria us ON us.id = w.health_unit_id
        WHERE w.id = $1
        LIMIT 1`,
       [id]
@@ -117,28 +144,70 @@ router.post(
     const {
       fullName,
       sectorId,
-      unit,
+      healthUnitId,
       position,
       vacationBalance = 0,
       supervisorId,
       status = "active",
     } = req.body;
 
-    if (!fullName || !sectorId) {
-      return res.status(400).json({ error: "Nome completo e sector são obrigatórios" });
+    if (!fullName) {
+      return res.status(400).json({ error: "Nome completo é obrigatório" });
+    }
+
+    let resolvedSectorId = sectorId;
+    if (!resolvedSectorId) {
+      const { rows } = await query(
+        `SELECT id FROM sectors WHERE name = 'Default' LIMIT 1`
+      );
+      resolvedSectorId = rows[0]?.id;
+      if (!resolvedSectorId) {
+        return res.status(400).json({
+          error: "O sector padrão ('Default') não foi encontrado. Contacte o administrador do sistema.",
+        });
+      }
+    }
+
+    const rawHealthUnitId =
+      healthUnitId ??
+      req.body?.healthUnit?.id ??
+      req.body?.healthUnitId ??
+      req.body?.healthUnit?.value;
+    const resolvedHealthUnitId = await resolveHealthUnitId(rawHealthUnitId);
+    if (!resolvedHealthUnitId) {
+      return res.status(400).json({
+        error:
+          "Nenhuma unidade sanitária disponível. Configure unidades sanitárias antes de registar trabalhadores.",
+      });
+    }
+
+    let resolvedSupervisorId = supervisorId;
+    if (!resolvedSupervisorId) {
+      const { rows } = await query(
+        `SELECT id FROM workers WHERE position = 'Gestora de Recursos Humanos' ORDER BY created_at ASC LIMIT 1`
+      );
+      resolvedSupervisorId = rows[0]?.id || null;
     }
 
     // eslint-disable-next-line no-console
     console.log("Criar trabalhador", {
-      supervisorId,
+      supervisorId: resolvedSupervisorId,
       body: req.body,
     });
 
     const { rows } = await query(
-      `INSERT INTO workers (full_name, sector_id, unit, position, vacation_balance, supervisor_id, status)
+      `INSERT INTO workers (full_name, sector_id, health_unit_id, position, vacation_balance, supervisor_id, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
-      [fullName, sectorId, unit || null, position || null, vacationBalance, supervisorId || null, status]
+      [
+        fullName,
+        resolvedSectorId,
+        resolvedHealthUnitId,
+        position || null,
+        vacationBalance,
+        resolvedSupervisorId,
+        status,
+      ]
     );
 
     const worker = mapWorker(rows[0]);
@@ -159,18 +228,28 @@ router.put(
     const {
       fullName,
       sectorId,
-      unit,
+      healthUnitId,
       position,
       vacationBalance,
       supervisorId,
       status,
     } = req.body;
 
+    const rawHealthUnitId =
+      healthUnitId ??
+      req.body?.healthUnit?.id ??
+      req.body?.healthUnitId ??
+      req.body?.healthUnit?.value;
+    const resolvedHealthUnitId =
+      rawHealthUnitId === undefined
+        ? undefined
+        : await resolveHealthUnitId(rawHealthUnitId);
+
     const { rows } = await query(
       `UPDATE workers
        SET full_name = COALESCE($1, full_name),
            sector_id = COALESCE($2, sector_id),
-           unit = COALESCE($3, unit),
+           health_unit_id = COALESCE($3, health_unit_id),
            position = COALESCE($4, position),
            vacation_balance = COALESCE($5, vacation_balance),
            supervisor_id = COALESCE($6, supervisor_id),
@@ -178,7 +257,16 @@ router.put(
            updated_at = NOW()
        WHERE id = $8
        RETURNING *`,
-      [fullName, sectorId, unit, position, vacationBalance, supervisorId, status, id]
+      [
+        fullName,
+        sectorId,
+        resolvedHealthUnitId,
+        position,
+        vacationBalance,
+        supervisorId,
+        status,
+        id,
+      ]
     );
 
     const worker = rows[0];
@@ -214,20 +302,31 @@ router.post(
         const {
           fullName,
           sectorId,
-          unit,
+          healthUnitId,
           position,
           vacationBalance = 0,
           supervisorId,
           status = "active",
         } = row;
+        const resolvedHealthUnitId = await resolveHealthUnitId(
+          healthUnitId ??
+            row?.healthUnit?.id ??
+            row?.healthUnitId ??
+            row?.healthUnit?.value
+        );
+        if (!resolvedHealthUnitId) {
+          throw new Error(
+            "Falha ao resolver unidade sanitária durante importação. Verifique os dados fornecidos."
+          );
+        }
         const result = await client.query(
-          `INSERT INTO workers (full_name, sector_id, unit, position, vacation_balance, supervisor_id, status)
+          `INSERT INTO workers (full_name, sector_id, health_unit_id, position, vacation_balance, supervisor_id, status)
            VALUES ($1, $2, $3, $4, $5, $6, $7)
            RETURNING *`,
           [
             fullName,
             sectorId,
-            unit || null,
+            resolvedHealthUnitId,
             position || null,
             vacationBalance,
             supervisorId || null,

@@ -24,38 +24,36 @@ function Dashboard() {
     "https://images.unsplash.com/photo-1491528323818-fdd1faba62cc?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80";
   const [sidebarToggle] = useOutletContext();
   const { user } = useAuth();
+  const displayName =
+    user?.displayName?.trim() ||
+    user?.email?.split("@")[0] ||
+    "Utilizador";
   const currentRole = (user?.role || "").toUpperCase();
   const currentSupervisorId = user?.workerId || null;
   const [stats, setStats] = useState(null);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [highBalanceWorkers, setHighBalanceWorkers] = useState([]);
-  const [threshold, setThreshold] = useState(25);
+  const [threshold, setThreshold] = useState(15);
 
   useEffect(() => {
     const load = async () => {
-      const [indicators, pending, notificationRecords, settings, highBalance] =
-        await Promise.all([
-          reportService.dashboard({
-            supervisorId: currentRole === "SUPERVISOR" ? currentSupervisorId : undefined,
-          }),
-          vacationService.list({
-            status: "pending",
-            supervisorId: currentRole === "SUPERVISOR" ? currentSupervisorId : undefined,
-          }),
-          notificationService.list({ unreadOnly: true }),
-          settingsService.getSettings(),
-          workerService.listWithHighBalance(
-            undefined,
-            currentRole === "SUPERVISOR" ? currentSupervisorId : undefined
-          ),
-        ]);
+      const supervisorFilter = currentRole === "SUPERVISOR" ? currentSupervisorId : undefined;
+      const [indicators, pending, notificationRecords, settings] = await Promise.all([
+        reportService.dashboard({ supervisorId: supervisorFilter }),
+        vacationService.list({ status: "pending", supervisorId: supervisorFilter }),
+        notificationService.list({ unreadOnly: true }),
+        settingsService.getSettings(),
+      ]);
+      const resolvedThreshold = Number(settings?.highBalanceThreshold) || 15;
+      const highBalance = await workerService.listWithHighBalance(
+        resolvedThreshold,
+        supervisorFilter
+      );
       setStats(indicators);
       setPendingRequests(pending.slice(0, 5));
       setNotifications(notificationRecords.slice(0, 5));
-      if (settings?.highBalanceThreshold) {
-        setThreshold(settings.highBalanceThreshold);
-      }
+      setThreshold(resolvedThreshold);
       setHighBalanceWorkers(highBalance);
     };
     load();
@@ -66,7 +64,7 @@ function Dashboard() {
       <DashboardHeader
         toggle={sidebarToggle}
         avatar={avatar}
-        user={{ name: "Gestor SIGF-STS" }}
+        user={{ name: displayName }}
       />
 
       <div className="px-3 sm:px-8 pb-8 space-y-6">

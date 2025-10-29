@@ -1,6 +1,6 @@
 import express from "express";
 import asyncHandler from "../middleware/asyncHandler.js";
-import { query } from "../config/database.js";
+import { query, getClient } from "../config/database.js";
 import { recordAudit } from "../utils/audit.js";
 
 const router = express.Router();
@@ -434,7 +434,7 @@ router.post(
 
     const { id } = req.params;
     const { rows } = await query(
-      `SELECT vr.*, w.full_name AS worker_name
+      `SELECT vr.*, w.full_name AS worker_name, w.vacation_balance
        FROM vacation_requests vr
        JOIN workers w ON w.id = vr.worker_id
        WHERE vr.id = $1
@@ -452,14 +452,45 @@ router.post(
       return res.status(400).json({ error: "Pedido cancelado não pode ser aprovado." });
     }
 
-    const { rows: updatedRows } = await query(
-      `UPDATE vacation_requests
-       SET status = 'approved', approver_id = $1, rejection_reason = NULL, updated_at = NOW()
-       WHERE id = $2
-       RETURNING *`,
-      [req.user.id, id]
-    );
-    const updated = updatedRows[0];
+    const requestedDays = calculateRequestedDays(request.start_date, request.end_date);
+    if (requestedDays === null) {
+      return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
+    }
+    if (requestedDays > Number(request.vacation_balance)) {
+      return res.status(400).json({
+        error: "Saldo de férias insuficiente para aprovar o pedido.",
+        details: `Saldo disponível: ${request.vacation_balance} dias. Pedido: ${requestedDays} dias.`,
+      });
+    }
+
+    const client = await getClient();
+    let updated;
+    try {
+      await client.query("BEGIN");
+      const { rows: updatedRows } = await client.query(
+        `UPDATE vacation_requests
+         SET status = 'approved', approver_id = $1, rejection_reason = NULL, updated_at = NOW()
+         WHERE id = $2
+         RETURNING *`,
+        [req.user.id, id]
+      );
+      updated = updatedRows[0];
+
+      await client.query(
+        `UPDATE workers
+         SET vacation_balance = vacation_balance - $1,
+             updated_at = NOW()
+         WHERE id = $2`,
+        [requestedDays, request.worker_id]
+      );
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     await recordAudit({
       entityType: "vacation_request",

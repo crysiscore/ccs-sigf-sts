@@ -82,6 +82,20 @@ function VacationFormPage({ mode = "create" }) {
         await vacationService.create(form);
       }
       navigate("/vacations");
+    } catch (error) {
+      let message = error.message || "Falha ao registar pedido de férias.";
+      try {
+        const parsed = JSON.parse(message);
+        if (parsed && typeof parsed === "object") {
+          message = parsed.error || parsed.message || message;
+          if (parsed.details) {
+            message = `${message} ${parsed.details}`;
+          }
+        }
+      } catch (parseError) {
+        // texto simples
+      }
+      setFeedback({ type: "error", message });
     } finally {
       setLoading(false);
     }

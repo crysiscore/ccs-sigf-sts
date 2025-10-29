@@ -21,8 +21,10 @@ function WorkerSummaryCard({ worker, onEdit }) {
           <dd className="text-slate-800">{worker.sectorName || worker.sectorId}</dd>
         </div>
         <div>
-          <dt className="text-slate-500 uppercase text-xs">Unidade</dt>
-          <dd className="text-slate-800">{worker.unit}</dd>
+          <dt className="text-slate-500 uppercase text-xs">Unidade Sanitária</dt>
+          <dd className="text-slate-800">
+            {worker.healthUnitName || "—"}
+          </dd>
         </div>
         <div>
           <dt className="text-slate-500 uppercase text-xs">Saldo</dt>

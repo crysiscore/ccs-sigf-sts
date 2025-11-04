@@ -16,6 +16,21 @@ const monthNames = [
   "Dezembro",
 ];
 
+const formatStatusLabel = (status) => {
+  switch ((status || "").toUpperCase()) {
+    case "APPROVED":
+      return "Aprovado";
+    case "PENDING":
+      return "Pendente";
+    case "CANCELLED":
+      return "Cancelado";
+    case "REJECTED":
+      return "Rejeitado";
+    default:
+      return status || "-";
+  }
+};
+
 function VacationCalendarBoard({ events }) {
   const grouped = useMemo(() => {
     return events.reduce((accumulator, event) => {
@@ -53,7 +68,7 @@ function VacationCalendarBoard({ events }) {
               >
                 <div>
                   <p className="text-sm font-medium text-slate-700">
-                    {event.title} — {event.start} &rarr; {event.end}
+                    {`${formatStatusLabel(event.status)} — ${event.start} → ${event.end}`}
                   </p>
                   <p className="text-xs text-slate-500">
                     Trabalhador: {event.workerName || event.workerId}

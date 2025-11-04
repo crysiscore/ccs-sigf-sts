@@ -6,6 +6,15 @@ const router = express.Router();
 
 const normalizeRole = (role) => (role ? role.toUpperCase() : "");
 
+const formatDate = (value) => {
+  if (!value) return null;
+  if (value instanceof Date) {
+    return value.toISOString().split("T")[0];
+  }
+  const asDate = new Date(value);
+  return Number.isNaN(asDate.getTime()) ? String(value) : asDate.toISOString().split("T")[0];
+};
+
 router.get(
   "/dashboard",
   asyncHandler(async (req, res) => {
@@ -111,14 +120,6 @@ router.get(
       query(`SELECT id, name, unit, is_active AS "isActive" FROM sectors`),
     ]);
 
-    const formatDate = (value) => {
-      if (!value) return null;
-      if (value instanceof Date) {
-        return value.toISOString().split("T")[0];
-      }
-      return String(value);
-    };
-
     res.json({
       workers: workers.rows,
       vacations: vacations.rows.map((row) => ({
@@ -127,6 +128,44 @@ router.get(
         endDate: formatDate(row.endDate),
       })),
       sectors: sectors.rows,
+    });
+  })
+);
+
+router.get(
+  "/vacations/monthly",
+  asyncHandler(async (req, res) => {
+    const role = normalizeRole(req.user?.role);
+    if (role !== "ADMIN" && role !== "RH") {
+      return res
+        .status(403)
+        .json({ error: "Apenas RH ou Administradores podem gerar este relatório." });
+    }
+
+    const now = new Date();
+    const year = Number(req.query.year) || now.getFullYear();
+    const month = Number(req.query.month) || now.getMonth() + 1;
+    const startDate = new Date(Date.UTC(year, month - 1, 1));
+    const endDate = new Date(Date.UTC(year, month, 0));
+
+    const { rows } = await query(
+      `SELECT vr.*, w.full_name AS worker_name, u.display_name AS approver_name,
+              (DATE_PART('day', vr.end_date::timestamp - vr.start_date::timestamp) + 1) AS total_days
+       FROM vacation_requests vr
+       JOIN workers w ON w.id = vr.worker_id
+       LEFT JOIN users u ON u.id = vr.approver_id
+       WHERE vr.start_date <= $2
+         AND vr.end_date >= $1
+       ORDER BY vr.start_date ASC`,
+      [formatDate(startDate), formatDate(endDate)]
+    );
+
+    res.json({
+      year,
+      month,
+      startDate: formatDate(startDate),
+      endDate: formatDate(endDate),
+      requests: rows,
     });
   })
 );

@@ -4,7 +4,7 @@ function StatCard({ label, value, icon, trend, helper }) {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex items-center gap-4">
       {icon && (
-        <span className="flex items-center justify-center w-12 h-12 rounded-lg bg-emerald-100 text-emerald-600">
+        <span className="flex items-center justify-center w-12 h-12 rounded-lg bg-blue-100 text-blue-600">
           {icon}
         </span>
       )}

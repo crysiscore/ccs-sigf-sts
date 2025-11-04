@@ -15,6 +15,7 @@ const mapWorker = (row) => ({
   position: row.position,
   vacationBalance: Number(row.vacation_balance),
   supervisorId: row.supervisor_id,
+  supervisorName: row.supervisor_name,
   status: row.status,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
@@ -103,10 +104,11 @@ router.get(
     const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
     const { rows } = await query(
-      `SELECT w.*, s.name AS sector_name, us.nome AS health_unit_name
+      `SELECT w.*, s.name AS sector_name, us.nome AS health_unit_name, sup.full_name AS supervisor_name
        FROM workers w
        LEFT JOIN sectors s ON s.id = w.sector_id
        LEFT JOIN unidade_sanitaria us ON us.id = w.health_unit_id
+       LEFT JOIN workers sup ON sup.id = w.supervisor_id
        ${whereClause}
        ORDER BY w.full_name ASC`,
       values
@@ -122,10 +124,11 @@ router.get(
   asyncHandler(async (req, res) => {
     const { id } = req.params;
     const { rows } = await query(
-      `SELECT w.*, s.name AS sector_name, us.nome AS health_unit_name
+      `SELECT w.*, s.name AS sector_name, us.nome AS health_unit_name, sup.full_name AS supervisor_name
        FROM workers w
        LEFT JOIN sectors s ON s.id = w.sector_id
        LEFT JOIN unidade_sanitaria us ON us.id = w.health_unit_id
+       LEFT JOIN workers sup ON sup.id = w.supervisor_id
        WHERE w.id = $1
        LIMIT 1`,
       [id]
@@ -218,6 +221,173 @@ router.post(
       description: `Trabalhador ${worker.fullName} criado`,
     });
     res.status(201).json(worker);
+  })
+);
+
+router.post(
+  "/import",
+  asyncHandler(async (req, res) => {
+    const rawRows = req.body?.rows;
+    console.log("[IMPORT] Payload recebido", Array.isArray(rawRows) ? rawRows.length : 0);
+    if (!Array.isArray(rawRows) || !rawRows.length) {
+      return res.status(400).json({ error: "Nenhum registo fornecido para importação." });
+    }
+
+    const requiredLabels = {
+      name: "Nome",
+      unit: "Unidade",
+      sector: "Sector",
+      supervisor: "Supervisor",
+      balance: "Saldo",
+    };
+
+    const missingFields = new Set();
+    const normalizedRows = rawRows.map((row) => ({
+      name: typeof row.name === "string" ? row.name.trim() : String(row.name ?? "").trim(),
+      unit: typeof row.unit === "string" ? row.unit.trim() : String(row.unit ?? "").trim(),
+      sector:
+        typeof row.sector === "string" ? row.sector.trim() : String(row.sector ?? "").trim(),
+      supervisor:
+        typeof row.supervisor === "string"
+          ? row.supervisor.trim()
+          : String(row.supervisor ?? "").trim(),
+      position:
+        typeof row.position === "string"
+          ? row.position.trim()
+          : String(row.position ?? "").trim(),
+      balance: row.balance,
+    }));
+
+    normalizedRows.forEach((row, index) => {
+      console.log("[IMPORT] Linha normalizada", index, row);
+      Object.entries(requiredLabels).forEach(([key, label]) => {
+        const value = row[key];
+        if (key === "balance") {
+          if (value === "" || value === null || value === undefined || Number.isNaN(Number(value))) {
+            missingFields.add(label);
+          }
+        } else if (!value) {
+          missingFields.add(label);
+        }
+      });
+    });
+
+    if (missingFields.size) {
+      console.warn("[IMPORT] Campos obrigatórios em falta", Array.from(missingFields));
+      return res.status(400).json({
+        error: `Erro na importação: Campos ${Array.from(missingFields).join(", ")} obrigatórios em branco`,
+      });
+    }
+
+    const unitNames = Array.from(
+      new Set(
+        normalizedRows
+          .map((row) => row.unit.toLowerCase())
+          .filter((value) => value && value.trim().length > 0)
+      )
+    );
+    const sectorNames = Array.from(
+      new Set(
+        normalizedRows
+          .map((row) => row.sector.toLowerCase())
+          .filter((value) => value && value.trim().length > 0)
+      )
+    );
+    const supervisorNames = Array.from(
+      new Set(
+      normalizedRows
+        .map((row) => row.supervisor.toLowerCase())
+        .filter((value) => value && value.trim().length > 0)
+      )
+    );
+
+    const [{ rows: unitRows }, { rows: sectorRows }, { rows: supervisorRows }] = await Promise.all([
+      query(
+        `SELECT id, LOWER(TRIM(nome)) AS name
+         FROM unidade_sanitaria
+         WHERE LOWER(TRIM(nome)) = ANY($1)`,
+        [unitNames]
+      ),
+      query(
+        `SELECT id, LOWER(TRIM(name)) AS name
+         FROM sectors
+         WHERE LOWER(TRIM(name)) = ANY($1)`,
+        [sectorNames]
+      ),
+      query(
+        `SELECT id, LOWER(TRIM(full_name)) AS name
+         FROM workers
+         WHERE LOWER(TRIM(full_name)) = ANY($1)`,
+        [supervisorNames]
+      ),
+    ]);
+
+    const unitMap = new Map(unitRows.map((row) => [row.name, row.id]));
+    const sectorMap = new Map(sectorRows.map((row) => [row.name, row.id]));
+    const supervisorMap = new Map(supervisorRows.map((row) => [row.name, row.id]));
+
+    const missingValues = new Set();
+    const missingDetails = [];
+    const missingUnits = unitNames.filter((name) => !unitMap.has(name));
+    if (missingUnits.length) {
+      missingValues.add("Unidade");
+      missingDetails.push(`Unidade [${missingUnits.join(", ")}]`);
+    }
+    const missingSectors = sectorNames.filter((name) => !sectorMap.has(name));
+    if (missingSectors.length) {
+      missingValues.add("Sector");
+      missingDetails.push(`Sector [${missingSectors.join(", ")}]`);
+    }
+    const missingSupervisors = supervisorNames.filter((name) => !supervisorMap.has(name));
+    if (missingSupervisors.length) {
+      missingValues.add("Supervisor");
+      missingDetails.push(`Supervisor [${missingSupervisors.join(", ")}]`);
+    }
+
+    if (missingValues.size) {
+      console.warn("[IMPORT] Valores inexistentes", {
+        unidades: missingUnits,
+        sectores: missingSectors,
+        supervisores: missingSupervisors,
+      });
+      return res.status(400).json({
+        error: `Erro na importação: Valores não existem na base de dados (${missingDetails.join("; ")})`,
+        details: missingDetails,
+      });
+    }
+
+    const client = await getClient();
+    try {
+      await client.query("BEGIN");
+      // eslint-disable-next-line no-restricted-syntax
+      for (const row of normalizedRows) {
+        console.log("[IMPORT] Inserindo", row);
+        await client.query(
+          `INSERT INTO workers (full_name, sector_id, health_unit_id, supervisor_id, position, vacation_balance, status)
+           VALUES ($1, $2, $3, $4, $5, $6, 'active')`,
+          [
+            row.name,
+            sectorMap.get(row.sector.toLowerCase()),
+            unitMap.get(row.unit.toLowerCase()),
+            supervisorMap.get(row.supervisor.toLowerCase()),
+            row.position || null,
+            Number(row.balance),
+          ]
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      console.error("[IMPORT] Erro durante importação", error);
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    res.status(201).json({
+      message: `Importação concluída com sucesso, importados ${normalizedRows.length} trabalhadores.`,
+      imported: normalizedRows.length,
+    });
   })
 );
 

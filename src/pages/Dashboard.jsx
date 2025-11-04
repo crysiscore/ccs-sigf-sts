@@ -35,15 +35,34 @@ function Dashboard() {
   const [notifications, setNotifications] = useState([]);
   const [highBalanceWorkers, setHighBalanceWorkers] = useState([]);
   const [threshold, setThreshold] = useState(15);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const enrichNotificationMessage = (notification, requestsCache) => {
+    if (notification.type !== "vacation-approved" || !notification.relatedEntityId) {
+      return notification;
+    }
+    const request = requestsCache.find((item) => item.id === notification.relatedEntityId);
+    if (!request) {
+      return notification;
+    }
+    const workerName = request.workerName || request.workerId;
+    const message = `O pedido de férias ${workerName} (${request.startDate} a ${request.endDate}) foi aprovado.`;
+    return {
+      ...notification,
+      formattedMessage: message,
+      approvedAtLabel: request.approvedAt ? `Data Aprovação: ${request.approvedAt.split("T")[0]}` : null,
+    };
+  };
 
   useEffect(() => {
     const load = async () => {
       const supervisorFilter = currentRole === "SUPERVISOR" ? currentSupervisorId : undefined;
-      const [indicators, pending, notificationRecords, settings] = await Promise.all([
+      const [indicators, pending, notificationResponse, settings, approvedRequests] = await Promise.all([
         reportService.dashboard({ supervisorId: supervisorFilter }),
         vacationService.list({ status: "pending", supervisorId: supervisorFilter }),
-        notificationService.list({ unreadOnly: true }),
+        notificationService.list({ unreadOnly: true, pageSize: 5 }),
         settingsService.getSettings(),
+        vacationService.list({ status: "approved", supervisorId: supervisorFilter }),
       ]);
       const resolvedThreshold = Number(settings?.highBalanceThreshold) || 15;
       const highBalance = await workerService.listWithHighBalance(
@@ -52,12 +71,31 @@ function Dashboard() {
       );
       setStats(indicators);
       setPendingRequests(pending.slice(0, 5));
-      setNotifications(notificationRecords.slice(0, 5));
+      const notificationData = Array.isArray(notificationResponse?.data)
+        ? notificationResponse.data
+        : Array.isArray(notificationResponse)
+        ? notificationResponse
+        : [];
+      const enriched = notificationData
+        .slice(0, 5)
+        .map((item) => enrichNotificationMessage(item, approvedRequests));
+      setNotifications(enriched);
+      setUnreadCount(notificationResponse?.meta?.unreadCount ?? notificationData.length);
       setThreshold(resolvedThreshold);
       setHighBalanceWorkers(highBalance);
     };
     load();
-  }, [currentRole, currentSupervisorId]);
+  }, [currentRole, currentSupervisorId, user?.id]);
+
+  const handleMarkNotification = async (notificationId) => {
+    try {
+      await notificationService.markAsRead(notificationId);
+      setNotifications((current) => current.filter((item) => item.id !== notificationId));
+      setUnreadCount((count) => Math.max(count - 1, 0));
+    } catch (error) {
+      // opcional: expor feedback
+    }
+  };
 
   return (
     <main className="h-full">
@@ -65,6 +103,7 @@ function Dashboard() {
         toggle={sidebarToggle}
         avatar={avatar}
         user={{ name: displayName }}
+        unreadCount={unreadCount}
       />
 
       <div className="px-3 sm:px-8 pb-8 space-y-6">
@@ -115,13 +154,13 @@ function Dashboard() {
                   >
                     <div>
                       <p className="font-medium text-slate-700">
-                        {request.workerId}
+                        {request.workerName || request.workerId}
                       </p>
                       <p className="text-xs text-slate-500">
                         {request.startDate} &rarr; {request.endDate}
                       </p>
                     </div>
-                    <span className="text-xs text-emerald-600">{request.status}</span>
+                    <span className="text-xs text-blue-600">{request.status}</span>
                   </li>
                 ))}
               </ul>
@@ -129,10 +168,13 @@ function Dashboard() {
           </section>
           <section className="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
             <h2 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
-              <FontAwesomeIcon icon={faBell} className="text-emerald-600" />
+              <FontAwesomeIcon icon={faBell} className="text-blue-600" />
               Notificações Recentes
             </h2>
-            <NotificationList notifications={notifications} onMarkAsRead={() => {}} />
+            <NotificationList
+              notifications={notifications}
+              onMarkAsRead={handleMarkNotification}
+            />
           </section>
         </div>
 

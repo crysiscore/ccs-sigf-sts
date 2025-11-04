@@ -1,13 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PageHeader from "../../components/common/PageHeader";
 import WorkerFilters from "../../components/workers/WorkerFilters";
 import WorkerTable from "../../components/workers/WorkerTable";
 import WorkerSummaryCard from "../../components/workers/WorkerSummaryCard";
-import WorkerBalanceHighlight from "../../components/workers/WorkerBalanceHighlight";
 import { workerService } from "../../services/workerService";
 import { sectorService } from "../../services/sectorService";
-import { settingsService } from "../../services/settingsService";
 import { locationService } from "../../services/locationService";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { exportToExcel } from "../../utils/exportExcel";
@@ -27,15 +25,13 @@ function WorkerListPage() {
   const [sectors, setSectors] = useState([]);
   const [healthUnits, setHealthUnits] = useState([]);
   const [selectedWorker, setSelectedWorker] = useState(null);
-  const [threshold, setThreshold] = useState(15);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const bootstrap = async () => {
       try {
-        const [sectorRecords, settings, unitRecords] = await Promise.all([
+        const [sectorRecords, unitRecords] = await Promise.all([
           sectorService.list(),
-          settingsService.getSettings(),
           locationService.listHealthUnits({ includeInactive: true }),
         ]);
         setSectors(sectorRecords);
@@ -46,11 +42,6 @@ function WorkerListPage() {
             isActive: unit.isActive,
           }))
         );
-        if (settings?.highBalanceThreshold) {
-          setThreshold(settings.highBalanceThreshold);
-        } else {
-          setThreshold(15);
-        }
       } catch (error) {
         console.warn("Falha ao carregar dados auxiliares de trabalhadores", error);
         setHealthUnits([]);
@@ -76,15 +67,18 @@ function WorkerListPage() {
           requestFilters.supervisorId = currentSupervisorId;
         }
         const records = await workerService.list(requestFilters);
-        const normalised = records.map((worker) => {
-          const sector = sectors.find((item) => item.id === worker.sectorId);
+        const normalised = records.map((record) => {
+          const sector = sectors.find((item) => item.id === record.sectorId);
           const unit = healthUnits.find(
-            (item) => String(item.id) === String(worker.healthUnitId)
+            (item) => String(item.id) === String(record.healthUnitId)
           );
           return {
-            ...worker,
-            sectorName: sector ? sector.name : worker.sectorId,
-            healthUnitName: worker.healthUnitName || unit?.name || null,
+            ...record,
+            sectorName: sector ? sector.name : record.sectorId,
+            healthUnitName: record.healthUnitName || unit?.name || null,
+            supervisorName:
+              record.supervisorName ||
+              (record.supervisorId ? `#${String(record.supervisorId).slice(0, 8)}` : null),
           };
         });
         setWorkers(normalised);
@@ -117,11 +111,6 @@ function WorkerListPage() {
     );
   };
 
-  const highBalanceWorkers = useMemo(
-    () => workers.filter((worker) => worker.vacationBalance >= threshold),
-    [workers, threshold]
-  );
-
   const handleExportWorkers = () => {
     exportToExcel({
       fileName: "Trabalhadores",
@@ -129,6 +118,7 @@ function WorkerListPage() {
         { header: "Nome", accessor: "fullName" },
         { header: "Sector", accessor: "sectorName" },
         { header: "Unidade Sanitária", accessor: "healthUnitName" },
+        { header: "Supervisor", accessor: (row) => row.supervisorName || "—" },
         { header: "Função", accessor: "position" },
         { header: "Saldo de Férias (dias)", accessor: (row) => row.vacationBalance ?? 0 },
         { header: "Estado", accessor: "status" },
@@ -141,14 +131,14 @@ function WorkerListPage() {
     <>
       <button
         type="button"
-        className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"
+        className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
         onClick={() => navigate("/workers/new")}
       >
         Registar Trabalhador
       </button>
       <button
         type="button"
-        className="px-4 py-2 rounded-lg border border-emerald-200 text-emerald-700 text-sm hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="px-4 py-2 rounded-lg border border-blue-200 text-blue-700 text-sm hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={handleExportWorkers}
         disabled={!workers.length}
       >
@@ -156,7 +146,7 @@ function WorkerListPage() {
       </button>
       <button
         type="button"
-        className="px-4 py-2 rounded-lg border border-emerald-200 text-emerald-700 text-sm hover:bg-emerald-50"
+        className="px-4 py-2 rounded-lg border border-blue-200 text-blue-700 text-sm hover:bg-blue-50"
         onClick={() => navigate("/workers/import")}
       >
         Importar Excel
@@ -198,7 +188,6 @@ function WorkerListPage() {
             worker={selectedWorker}
             onEdit={(worker) => navigate(`/workers/${worker.id}/edit`)}
           />
-          <WorkerBalanceHighlight workers={highBalanceWorkers} threshold={threshold} />
         </div>
       </div>
     </div>

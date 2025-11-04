@@ -11,7 +11,7 @@ function VacationFilters({ filters, onChange, sectors, workers }) {
           <select
             value={filters.workerId || "all"}
             onChange={(event) => onChange({ workerId: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="all">Todos</option>
             {workers.map((worker) => (
@@ -28,7 +28,7 @@ function VacationFilters({ filters, onChange, sectors, workers }) {
           <select
             value={filters.sectorId || "all"}
             onChange={(event) => onChange({ sectorId: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="all">Todos</option>
             {sectors.map((sector) => (
@@ -45,7 +45,7 @@ function VacationFilters({ filters, onChange, sectors, workers }) {
           <select
             value={filters.status || "all"}
             onChange={(event) => onChange({ status: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="all">Todos</option>
             <option value="pending">Pendente</option>
@@ -62,7 +62,7 @@ function VacationFilters({ filters, onChange, sectors, workers }) {
             type="date"
             value={filters.startDate || ""}
             onChange={(event) => onChange({ startDate: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           />
         </div>
         <div>
@@ -73,7 +73,7 @@ function VacationFilters({ filters, onChange, sectors, workers }) {
             type="date"
             value={filters.endDate || ""}
             onChange={(event) => onChange({ endDate: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           />
         </div>
       </div>

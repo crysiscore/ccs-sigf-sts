@@ -26,7 +26,7 @@ function UserForm({ value, onChange, workers }) {
             type="email"
             value={value.email || ""}
             onChange={(event) => handleChange("email", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="nome@organização.org"
             required
           />
@@ -39,7 +39,7 @@ function UserForm({ value, onChange, workers }) {
             type="text"
             value={value.displayName || ""}
             onChange={(event) => handleChange("displayName", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Nome completo ou funcional"
           />
         </div>
@@ -50,7 +50,7 @@ function UserForm({ value, onChange, workers }) {
           <select
             value={value.role || ""}
             onChange={(event) => handleChange("role", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             required
           >
             <option value="">Selecione um perfil</option>
@@ -68,7 +68,7 @@ function UserForm({ value, onChange, workers }) {
           <select
             value={value.workerId || ""}
             onChange={(event) => handleChange("workerId", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="">Sem associação</option>
             {workers.map((worker) => (
@@ -87,7 +87,7 @@ function UserForm({ value, onChange, workers }) {
           <select
             value={value.status || "active"}
             onChange={(event) => handleChange("status", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="active">Ativo</option>
             <option value="inactive">Inativo</option>
@@ -101,7 +101,7 @@ function UserForm({ value, onChange, workers }) {
             rows={3}
             value={value.notes || ""}
             onChange={(event) => handleChange("notes", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Notas sobre permissões específicas ou restrições."
           />
         </div>

@@ -13,7 +13,7 @@ function WorkerFilters({ filters, onChange, sectors, healthUnits = [] }) {
             type="text"
             value={filters.search || ""}
             onChange={(event) => onChange({ search: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Nome ou posição"
           />
         </div>
@@ -24,7 +24,7 @@ function WorkerFilters({ filters, onChange, sectors, healthUnits = [] }) {
           <select
             value={filters.sectorId || "all"}
             onChange={(event) => onChange({ sectorId: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="all">Todos</option>
             {sectors.map((sector) => (
@@ -41,7 +41,7 @@ function WorkerFilters({ filters, onChange, sectors, healthUnits = [] }) {
           <select
             value={filters.status || "all"}
             onChange={(event) => onChange({ status: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="all">Todos</option>
             <option value="active">Ativo</option>
@@ -55,7 +55,7 @@ function WorkerFilters({ filters, onChange, sectors, healthUnits = [] }) {
           <select
             value={filters.healthUnitId || "all"}
             onChange={(event) => onChange({ healthUnitId: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="all">Todas</option>
             {availableUnits.map((unit) => (

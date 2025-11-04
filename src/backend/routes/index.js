@@ -10,6 +10,7 @@ import notificationRoutes from "./notifications.js";
 import auditRoutes from "./audit.js";
 import settingsRoutes from "./settings.js";
 import locationRoutes from "./locations.js";
+import holidayRoutes from "./holidays.js";
 
 const router = express.Router();
 
@@ -24,5 +25,6 @@ router.use("/notifications", notificationRoutes);
 router.use("/audit", auditRoutes);
 router.use("/settings", settingsRoutes);
 router.use("/locations", locationRoutes);
+router.use("/holidays", holidayRoutes);
 
 export default router;

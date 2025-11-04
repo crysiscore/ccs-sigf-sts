@@ -30,11 +30,15 @@ function WorkerSummaryCard({ worker, onEdit }) {
           <dt className="text-slate-500 uppercase text-xs">Saldo</dt>
           <dd className="text-slate-800 font-semibold">{worker.vacationBalance} dias</dd>
         </div>
+        <div>
+          <dt className="text-slate-500 uppercase text-xs">Supervisor</dt>
+          <dd className="text-slate-800">{worker.supervisorName || (worker.supervisorId ? `#${String(worker.supervisorId).slice(0, 8)}` : '—')}</dd>
+        </div>
       </dl>
       {onEdit && (
         <button
           type="button"
-          className="mt-4 inline-flex items-center px-3 py-2 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700 transition"
+          className="mt-4 inline-flex items-center px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition"
           onClick={() => onEdit(worker)}
         >
           Editar Dados

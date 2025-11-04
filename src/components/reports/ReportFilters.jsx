@@ -11,7 +11,7 @@ function ReportFilters({ filters, onChange, sectors }) {
           <select
             value={filters.sectorId || "all"}
             onChange={(event) => onChange({ sectorId: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="all">Todos</option>
             {sectors.map((sector) => (
@@ -29,7 +29,7 @@ function ReportFilters({ filters, onChange, sectors }) {
             type="number"
             value={filters.year || new Date().getFullYear()}
             onChange={(event) => onChange({ year: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           />
         </div>
         <div>
@@ -39,7 +39,7 @@ function ReportFilters({ filters, onChange, sectors }) {
           <select
             value={filters.type || "operacional"}
             onChange={(event) => onChange({ type: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="operacional">Operacional</option>
             <option value="analitico">Analítico</option>

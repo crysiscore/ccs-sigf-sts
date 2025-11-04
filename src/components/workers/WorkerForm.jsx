@@ -33,7 +33,7 @@ function WorkerForm({
             type="text"
             value={value.fullName || ""}
             onChange={(event) => handleChange("fullName", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Nome Completo"
             required
           />
@@ -50,7 +50,7 @@ function WorkerForm({
                 event.target.value ? Number(event.target.value) : ""
               )
             }
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             required
             disabled={!availableHealthUnits.length}
           >
@@ -75,7 +75,7 @@ function WorkerForm({
             type="text"
             value={value.position || ""}
             onChange={(event) => handleChange("position", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Posição"
           />
         </div>
@@ -89,7 +89,7 @@ function WorkerForm({
           <select
             value={value.sectorId || ""}
             onChange={(event) => handleChange("sectorId", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             required
           >
             <option value="">Selecione um sector</option>
@@ -111,7 +111,7 @@ function WorkerForm({
             onChange={(event) =>
               handleChange("vacationBalance", Number(event.target.value))
             }
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           />
         </div>
         <div>
@@ -133,7 +133,7 @@ function WorkerForm({
             <select
               value={value.supervisorId || ""}
               onChange={(event) => handleChange("supervisorId", event.target.value)}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             >
               <option value="">Selecione um supervisor</option>
               {supervisors.map((option) => (
@@ -147,7 +147,7 @@ function WorkerForm({
               type="text"
               value={value.supervisorId || ""}
               onChange={(event) => handleChange("supervisorId", event.target.value)}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
               placeholder="ID ou nome do supervisor"
             />
           )}

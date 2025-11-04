@@ -13,7 +13,6 @@ function WorkerDetailPage() {
   const [worker, setWorker] = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [sectorName, setSectorName] = useState(null);
 
   useEffect(() => {
     const load = async () => {
@@ -26,7 +25,6 @@ function WorkerDetailPage() {
           sectorService.list(),
         ]);
         const sector = sectors.find((item) => item.id === record.sectorId);
-        setSectorName(sector?.name);
         setWorker({ ...record, sectorName: sector?.name });
         setHistory(vacations);
       } finally {
@@ -39,7 +37,7 @@ function WorkerDetailPage() {
   const actions = (
     <button
       type="button"
-      className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"
+      className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
       onClick={() => navigate(`/workers/${workerId}/edit`)}
     >
       Editar Dados

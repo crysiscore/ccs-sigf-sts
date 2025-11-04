@@ -10,8 +10,11 @@ function WorkerImportPage() {
 
   const handleImport = async (rows) => {
     try {
-      await workerService.importFromSpreadsheet(rows);
-      setFeedback({ type: "success", message: `Importação concluída (${rows.length} registos).` });
+      const result = await workerService.importFromSpreadsheet(rows);
+      const message = result?.message
+        ? result.message
+        : `Importação concluída com sucesso, importados ${result?.imported ?? rows.length} trabalhadores.`;
+      setFeedback({ type: "success", message });
       setTimeout(() => navigate("/workers"), 1200);
     } catch (error) {
       setFeedback({ type: "error", message: error.message });
@@ -29,7 +32,7 @@ function WorkerImportPage() {
         <div
           className={`px-4 py-3 rounded-lg text-sm ${
             feedback.type === "success"
-              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+              ? "bg-blue-50 text-blue-700 border border-blue-200"
               : "bg-rose-50 text-rose-700 border border-rose-200"
           }`}
         >

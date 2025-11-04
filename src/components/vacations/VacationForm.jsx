@@ -1,7 +1,16 @@
 import React from "react";
 import FormSection from "../common/FormSection";
 
-function VacationForm({ value, onChange, workers, disabled = false }) {
+function VacationForm({
+  value,
+  onChange,
+  workers,
+  disabled = false,
+  dayInfo,
+  calculating = false,
+  calcError,
+  selectedWorker,
+}) {
   const handleChange = (field, fieldValue) => {
     onChange({
       ...value,
@@ -10,7 +19,7 @@ function VacationForm({ value, onChange, workers, disabled = false }) {
   };
 
   return (
-    <form className="space-y-6">
+    <div className="space-y-6">
       <FormSection title="Pedido de Férias">
         <div>
           <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
@@ -19,7 +28,7 @@ function VacationForm({ value, onChange, workers, disabled = false }) {
           <select
             value={value.workerId || ""}
             onChange={(event) => handleChange("workerId", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             disabled={disabled}
             required
           >
@@ -30,6 +39,14 @@ function VacationForm({ value, onChange, workers, disabled = false }) {
               </option>
             ))}
           </select>
+          {selectedWorker && (
+            <p className="text-xs text-slate-500 mt-1">
+              Saldo disponível:{" "}
+              <span className="font-semibold text-slate-700">
+                {Number(selectedWorker.vacationBalance || 0)} dia(s)
+              </span>
+            </p>
+          )}
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
@@ -39,10 +56,29 @@ function VacationForm({ value, onChange, workers, disabled = false }) {
             type="date"
             value={value.startDate || ""}
             onChange={(event) => handleChange("startDate", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             disabled={disabled}
             required
           />
+          {calculating ? (
+            <p className="text-xs text-slate-500 mt-1">A calcular dias úteis…</p>
+          ) : calcError ? (
+            <p className="text-xs text-rose-600 mt-1">{calcError}</p>
+          ) : dayInfo?.businessDays != null ? (
+            <p className="text-xs text-slate-500 mt-1">
+              Dias úteis:{" "}
+              <span className="font-semibold text-slate-700">{dayInfo.businessDays}</span>
+              {" "}— Feriados:{" "}
+              <span className="font-semibold text-slate-700">{dayInfo.holidayDays ?? 0}</span>
+              {" "}— Fins de semana:{" "}
+              <span className="font-semibold text-slate-700">{dayInfo.weekendDays ?? 0}</span>
+              {" "}— Período total:{" "}
+              <span className="font-semibold text-slate-700">
+                {dayInfo.totalDays ?? "-"}
+              </span>{" "}
+              dia(s)
+            </p>
+          ) : null}
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
@@ -52,7 +88,7 @@ function VacationForm({ value, onChange, workers, disabled = false }) {
             type="date"
             value={value.endDate || ""}
             onChange={(event) => handleChange("endDate", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             disabled={disabled}
             required
           />
@@ -65,7 +101,7 @@ function VacationForm({ value, onChange, workers, disabled = false }) {
             rows={3}
             value={value.notes || ""}
             onChange={(event) => handleChange("notes", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Regra de sobreposição, motivos adicionais ou contactos."
             disabled={disabled}
           />
@@ -82,7 +118,7 @@ function VacationForm({ value, onChange, workers, disabled = false }) {
           />
         </div>
       </FormSection>
-    </form>
+    </div>
   );
 }
 

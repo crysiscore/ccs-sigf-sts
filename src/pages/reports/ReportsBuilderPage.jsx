@@ -52,7 +52,7 @@ function ReportsBuilderPage() {
         actions={
           <button
             type="button"
-            className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
             onClick={handleGenerate}
           >
             Gerar Relatório
@@ -78,7 +78,7 @@ function ReportsBuilderPage() {
       </div>
 
       {feedback && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-4 py-3 rounded-lg">
+        <div className="bg-blue-50 border border-blue-200 text-blue-700 text-sm px-4 py-3 rounded-lg">
           {feedback}
         </div>
       )}

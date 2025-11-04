@@ -1,7 +1,15 @@
 import React from "react";
 import EmptyState from "../common/EmptyState";
 
-function VacationExportPreview({ data, onExport }) {
+const resolveValue = (row, accessor) => {
+  if (typeof accessor === "function") {
+    return accessor(row);
+  }
+  if (!accessor) return "";
+  return row[accessor];
+};
+
+function VacationExportPreview({ data, columns, onExport }) {
   if (!data.length) {
     return (
       <EmptyState
@@ -24,7 +32,7 @@ function VacationExportPreview({ data, onExport }) {
           <button
             type="button"
             onClick={() => onExport("excel")}
-            className="px-3 py-2 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700 transition"
+            className="px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition"
           >
             Exportar para Excel
           </button>
@@ -41,21 +49,21 @@ function VacationExportPreview({ data, onExport }) {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
-              <th className="px-3 py-2 text-left">Trabalhador</th>
-              <th className="px-3 py-2 text-left">Início</th>
-              <th className="px-3 py-2 text-left">Fim</th>
-              <th className="px-3 py-2 text-left">Estado</th>
-              <th className="px-3 py-2 text-left">Aprovador</th>
+              {columns.map((column) => (
+                <th key={column.header} className="px-3 py-2 text-left">
+                  {column.header}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {data.map((item) => (
               <tr key={item.id}>
-                <td className="px-3 py-2">{item.workerName || item.workerId}</td>
-                <td className="px-3 py-2">{item.startDate}</td>
-                <td className="px-3 py-2">{item.endDate}</td>
-                <td className="px-3 py-2">{item.status}</td>
-                <td className="px-3 py-2">{item.approverName || item.approverId || "-"}</td>
+                {columns.map((column) => (
+                  <td key={column.header} className="px-3 py-2">
+                    {resolveValue(item, column.accessor) ?? "-"}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

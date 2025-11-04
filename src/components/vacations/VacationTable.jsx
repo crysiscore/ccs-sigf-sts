@@ -36,7 +36,7 @@ function VacationTable({ requests, onSelect, onApprove, onReject, currentRole })
               <td className="px-4 py-3 font-medium text-slate-800">
                 <button
                   type="button"
-                  className="hover:text-emerald-600"
+                  className="hover:text-blue-600"
                   onClick={() => onSelect?.(request)}
                 >
                   {request.workerName || request.workerId}
@@ -45,7 +45,24 @@ function VacationTable({ requests, onSelect, onApprove, onReject, currentRole })
               <td className="px-4 py-3">
                 {request.startDate} &rarr; {request.endDate}
               </td>
-              <td className="px-4 py-3">{request.totalDays || "-"}</td>
+              <td className="px-4 py-3">
+                {request.businessDays != null ? `${request.businessDays} útil(eis)` : "-"}
+                {request.holidayDays != null && (
+                  <span className="block text-xs text-slate-400">
+                    {request.holidayDays} feriado(s)
+                  </span>
+                )}
+                {request.weekendDays != null && (
+                  <span className="block text-xs text-slate-400">
+                    {request.weekendDays} fim de semana
+                  </span>
+                )}
+                {request.totalDays != null && (
+                  <span className="block text-xs text-slate-400">
+                    {request.totalDays} no total
+                  </span>
+                )}
+              </td>
               <td className="px-4 py-3">
                 <EntityStatusBadge status={request.status} />
               </td>
@@ -56,7 +73,7 @@ function VacationTable({ requests, onSelect, onApprove, onReject, currentRole })
                     <>
                       <button
                         type="button"
-                        className="text-emerald-600 hover:text-emerald-700"
+                        className="text-blue-600 hover:text-blue-700"
                         onClick={() => onApprove?.(request)}
                       >
                         Aprovar

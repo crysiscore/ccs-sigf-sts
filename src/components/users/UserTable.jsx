@@ -33,7 +33,7 @@ function UserTable({ users, onEdit, onDeactivate }) {
                 <div className="inline-flex gap-2">
                   <button
                     type="button"
-                    className="text-emerald-600 hover:text-emerald-700"
+                    className="text-blue-600 hover:text-blue-700"
                     onClick={() => onEdit?.(user)}
                   >
                     Editar

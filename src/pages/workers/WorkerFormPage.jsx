@@ -159,7 +159,7 @@ function WorkerFormPage({ mode = "create" }) {
     <button
       type="submit"
       form="worker-form"
-      className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"
+      className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
     >
       {isEditMode ? "Guardar Alterações" : "Registar Trabalhador"}
     </button>
@@ -178,7 +178,7 @@ function WorkerFormPage({ mode = "create" }) {
           className={`px-4 py-3 rounded-lg text-sm ${
             feedback.type === "error"
               ? "bg-rose-50 border border-rose-200 text-rose-700"
-              : "bg-emerald-50 border border-emerald-200 text-emerald-700"
+              : "bg-blue-50 border border-blue-200 text-blue-700"
           }`}
         >
           {feedback.message}

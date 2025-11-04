@@ -12,12 +12,12 @@ import {
   faTableList,
   faFileCirclePlus,
   faClipboardList,
-  faChartLine,
   faCloudArrowDown,
   faIdBadge,
   faListCheck,
   faLaptopFile,
   faCalendarDays,
+  faCalendarCheck,
   faUserPlus,
   faHospital,
 } from "@fortawesome/free-solid-svg-icons";
@@ -37,8 +37,18 @@ const initMenu = [
     path: "/workers",
     submenu: [
       { label: "Listagem", path: "", icon: faTableList },
-      { label: "Novo Trabalhador", path: "new", icon: faFileCirclePlus },
-      { label: "Importação Excel", path: "import", icon: faFileImport },
+      {
+        label: "Novo Trabalhador",
+        path: "new",
+        icon: faFileCirclePlus,
+        roles: ["ADMIN", "RH"],
+      },
+      {
+        label: "Importação Excel",
+        path: "import",
+        icon: faFileImport,
+        roles: ["ADMIN", "RH"],
+      },
       { label: "Saldo Elevado", path: "high-balance", icon: faClipboardList },
     ],
   },
@@ -61,7 +71,6 @@ const initMenu = [
       { label: "Listagem", path: "", icon: faTableList },
       { label: "Novo Pedido", path: "new", icon: faFileCirclePlus },
       { label: "Aprovações", path: "approvals", icon: faListCheck, roles: ["ADMIN", "RH"] },
-      { label: "Calendário", path: "calendar", icon: faCalendarDays },
       { label: "Exportações", path: "export", icon: faCloudArrowDown },
     ],
   },
@@ -87,26 +96,37 @@ const initMenu = [
   },
   {
     label: "Relatórios e Monitoria",
-  },
-  {
-    label: "Dashboard Analítico",
-    path: "/reports",
-    icon: faChartLine,
-  },
-  {
-    label: "Construtor de Relatórios",
-    path: "/reports/builder",
     icon: faChartPie,
-  },
-  {
-    label: "Notificações",
-    path: "/notifications",
-    icon: faBell,
-  },
-  {
-    label: "Histórico de Alterações",
-    path: "/audit",
-    icon: faHistory,
+    path: "/reports",
+    submenu: [
+      {
+        label: "Calendário de Férias",
+        path: "calendar",
+        icon: faCalendarDays,
+      },
+      {
+        label: "Relatório Mensal de Férias",
+        path: "monthly",
+        icon: faCalendarDays,
+        roles: ["ADMIN", "RH"],
+      },
+      {
+        label: "Construtor de Relatórios",
+        path: "builder",
+        icon: faChartPie,
+      },
+      {
+        label: "Notificações",
+        path: "/notifications",
+        icon: faBell,
+      },
+      {
+        label: "Histórico de Alterações",
+        path: "/audit",
+        icon: faHistory,
+        roles: ["ADMIN", "RH"],
+      },
+    ],
   },
   {
     label: "Configuração",
@@ -115,6 +135,7 @@ const initMenu = [
     roles: ["ADMIN", "RH"],
     submenu: [
       { label: "Parâmetros Gerais", path: "", icon: faLaptopFile },
+      { label: "Feriados Nacionais", path: "holidays", icon: faCalendarCheck },
     ],
   },
   {

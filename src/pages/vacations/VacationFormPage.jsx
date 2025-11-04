@@ -23,6 +23,14 @@ function VacationFormPage({ mode = "create" }) {
   const [loading, setLoading] = useState(false);
   const [originalStatus, setOriginalStatus] = useState("pending");
   const [feedback, setFeedback] = useState(null);
+  const [dayInfo, setDayInfo] = useState({
+    businessDays: null,
+    totalDays: null,
+    holidayDays: null,
+    weekendDays: null,
+  });
+  const [calculatingDays, setCalculatingDays] = useState(false);
+  const [calcError, setCalcError] = useState(null);
 
   useEffect(() => {
     const loadWorkers = async () => {
@@ -46,12 +54,86 @@ function VacationFormPage({ mode = "create" }) {
           status: record.status,
         });
         setOriginalStatus(record.status);
+        setDayInfo({
+          businessDays: record.businessDays ?? null,
+          totalDays: record.totalDays ?? null,
+          holidayDays: record.holidayDays ?? 0,
+          weekendDays: record.weekendDays ?? 0,
+        });
+        setCalcError(null);
       } finally {
         setLoading(false);
       }
     };
     load();
   }, [isEditMode, requestId]);
+
+  useEffect(() => {
+    if (!form.startDate || !form.endDate) {
+      setDayInfo({
+        businessDays: null,
+        totalDays: null,
+        holidayDays: null,
+        weekendDays: null,
+      });
+      setCalcError(null);
+      return;
+    }
+    const start = new Date(form.startDate);
+    const end = new Date(form.endDate);
+    if (end < start) {
+      setDayInfo({
+        businessDays: null,
+        totalDays: null,
+        holidayDays: null,
+        weekendDays: null,
+      });
+      setCalcError("A data de fim não pode ser anterior à data de início.");
+      return;
+    }
+
+    let cancelled = false;
+    setCalculatingDays(true);
+    setCalcError(null);
+    vacationService
+      .calculateBusinessDays({ startDate: form.startDate, endDate: form.endDate })
+      .then((info) => {
+        if (cancelled) return;
+        setDayInfo({
+          businessDays: info.businessDays,
+          totalDays: info.totalDays,
+          holidayDays: info.holidayDays ?? 0,
+          weekendDays: info.weekendDays ?? 0,
+        });
+        setCalcError(null);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        let message = error.message || "Falha ao calcular dias úteis.";
+        try {
+          const parsed = JSON.parse(message);
+          message = parsed.error || parsed.message || message;
+        } catch (parseError) {
+          // ignore, manter mensagem original
+        }
+        setDayInfo({
+          businessDays: null,
+          totalDays: null,
+          holidayDays: null,
+          weekendDays: null,
+        });
+        setCalcError(message);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCalculatingDays(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [form.startDate, form.endDate]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -71,6 +153,17 @@ function VacationFormPage({ mode = "create" }) {
     }
     if (new Date(form.endDate) < new Date(form.startDate)) {
       setFeedback({ type: "error", message: "A data de fim não pode ser anterior à data de início." });
+      return;
+    }
+    if (calcError) {
+      setFeedback({ type: "error", message: calcError });
+      return;
+    }
+    if (dayInfo.businessDays !== null && dayInfo.businessDays <= 0) {
+      setFeedback({
+        type: "error",
+        message: "O período selecionado não gera dias úteis suficientes para férias.",
+      });
       return;
     }
 
@@ -107,16 +200,54 @@ function VacationFormPage({ mode = "create" }) {
     currentRole === "ADMIN" ||
     currentRole === "RH";
 
+  const selectedWorker = useMemo(
+    () => workers.find((worker) => worker.id === form.workerId),
+    [workers, form.workerId]
+  );
+
   const actions = (
-    allowEditing ? (
-      <button
-        type="submit"
-        form="vacation-form"
-        className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"
-      >
-        {isEditMode ? "Guardar Alterações" : "Submeter Pedido"}
-      </button>
-    ) : null
+    <div className="flex items-center gap-2">
+      {allowEditing && (
+        <button
+          type="submit"
+          form="vacation-form"
+          className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
+          onClick={() => setFeedback(null)}
+        >
+          {isEditMode ? "Guardar Alterações" : "Submeter Pedido"}
+        </button>
+      )}
+      {isEditMode && originalStatus === "pending" && (
+        <button
+          type="button"
+          className="px-4 py-2 rounded-lg border border-rose-200 text-rose-600 text-sm hover:bg-rose-50"
+          onClick={async () => {
+            setFeedback(null);
+            setLoading(true);
+            try {
+              await vacationService.cancel(requestId, "Cancelado pelo utilizador");
+              navigate("/vacations");
+            } catch (error) {
+              let message = error.message || "Falha ao cancelar pedido.";
+              try {
+                const parsed = JSON.parse(message);
+                message = parsed.error || parsed.message || message;
+              } catch (parseError) {
+                // ignore
+              }
+              setFeedback({ type: "error", message });
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
+          Cancelar Pedido
+        </button>
+      )}
+      {isEditMode && originalStatus === "cancelled" && (
+        <span className="text-xs text-rose-500">Pedido cancelado. Edição indisponível.</span>
+      )}
+    </div>
   );
 
   return (
@@ -132,7 +263,7 @@ function VacationFormPage({ mode = "create" }) {
           className={`px-4 py-3 rounded-lg text-sm ${
             feedback.type === "error"
               ? "bg-rose-50 border border-rose-200 text-rose-700"
-              : "bg-emerald-50 border border-emerald-200 text-emerald-700"
+              : "bg-blue-50 border border-blue-200 text-blue-700"
           }`}
         >
           {feedback.message}
@@ -148,6 +279,10 @@ function VacationFormPage({ mode = "create" }) {
             onChange={setForm}
             workers={workers}
             disabled={!allowEditing}
+            dayInfo={dayInfo}
+            calculating={calculatingDays}
+            calcError={calcError}
+            selectedWorker={selectedWorker}
           />
         </form>
       )}

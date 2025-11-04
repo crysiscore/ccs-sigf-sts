@@ -16,8 +16,10 @@ import UserListPage from "../pages/users/UserListPage";
 import UserFormPage from "../pages/users/UserFormPage";
 import ReportsDashboardPage from "../pages/reports/ReportsDashboardPage";
 import ReportsBuilderPage from "../pages/reports/ReportsBuilderPage";
+import VacationMonthlyReportPage from "../pages/reports/VacationMonthlyReportPage";
 import NotificationCenterPage from "../pages/notifications/NotificationCenterPage";
 import SettingsParametersPage from "../pages/settings/SettingsParametersPage";
+import HolidayManagementPage from "../pages/settings/HolidayManagementPage";
 import AuditLogPage from "../pages/audit/AuditLogPage";
 import Profile from "../pages/Profile";
 import NotFound from "../pages/NotFound";
@@ -44,7 +46,6 @@ export const protectedRoutes = [
     children: [
       { index: true, element: <VacationListPage /> },
       { path: "new", element: <VacationFormPage mode="create" /> },
-      { path: "calendar", element: <VacationCalendarPage /> },
       { path: "approvals", element: <VacationApprovalsPage /> },
       { path: "export", element: <VacationExportPage /> },
       { path: "history/:workerId", element: <VacationHistoryPage /> },
@@ -78,12 +79,17 @@ export const protectedRoutes = [
     path: "reports",
     children: [
       { index: true, element: <ReportsDashboardPage /> },
+      { path: "calendar", element: <VacationCalendarPage /> },
+      { path: "monthly", element: <VacationMonthlyReportPage /> },
       { path: "builder", element: <ReportsBuilderPage /> },
     ],
   },
   {
     path: "settings",
-    children: [{ index: true, element: <SettingsParametersPage /> }],
+    children: [
+      { index: true, element: <SettingsParametersPage /> },
+      { path: "holidays", element: <HolidayManagementPage /> },
+    ],
   },
   {
     path: "notifications",

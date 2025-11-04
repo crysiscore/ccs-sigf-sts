@@ -1,43 +1,14 @@
-Cria Criar o módulo principal: Gestão de Unidades Sanitárias ( Disponivel apenas para perfil ADMIN e RH e)
-    -SubMenu: Provincias - Na mesma Pagina Listar, Adicionar, Modificar, Desactivar
-    -SubMenu: Distritos - Na mesma Pagina Listar, Adicionar, Modificar, Desactivar
-    -SubMenu: Unidades Sanitarias - Na mesma Pagina Listar, Adicionar, Modificar, Desactivar
+Melhore o Centro de Notificações
 
-
-Crie igualmente na Base de dados as seguintes tabelas:
-tabela Provincia(id,Nome) 
- tabela Distrito(id,Nome) 
-unidade_sanitaria(id,provincia_id, distrito_id,Nome) sendo Campos provincia_id, distrito_id chaves estrangeiras das tabelas Provincia e Distrito respectivamente.
-
- Dados Iniciais (Seeders)
-
-Adicionar valores genéricos iniciais para permitir associação imediata com trabalhadores:
--- Provincia
-INSERT INTO provincia (nome) VALUES ('Genérica');
-
--- Distrito
-INSERT INTO distrito (nome) VALUES ('Genérico');
-
--- Unidade Sanitária
-INSERT INTO unidade_sanitaria (provincia_id, distrito_id, nome)
-VALUES (1, 1, 'Unidade Sanitária Genérica');
-
-
-
-Fluxo de Implementação:
-	1.	Página “Novo Trabalhador”
-	•	Adicionar campo Unidade Sanitária (Dropdown obrigatório).
-	•	O campo deve listar todas as unidades sanitárias registadas na base de dados.
-	•	O Dropdown deve permitir pesquisa (autocomplete).
-	2.	Listagem de Trabalhadores
-	•	Adicionar coluna “Unidade Sanitária”, exibindo o nome da unidade associada.
-	•	Adicionar filtro por Unidade Sanitária.
-	3.	Base de Dados (tabela workers)
-	•	Alterar a coluna unit para passar a ser uma chave estrangeira referenciando unidade_sanitaria(id).
-	•	Atualizar os registos existentes para associar, por defeito, à unidade sanitária genérica criada no seeder:
-
-
- Comportamento e Regras
-	•	Apenas ADMIN e RH podem criar, modificar ou desativar Províncias, Distritos e Unidades Sanitárias.
-	•	Todos os trabalhadores devem estar associados obrigatoriamente a uma Unidade Sanitária.
-	•	A interface de edição de trabalhador deve permitir alterar a Unidade Sanitária associada.
+- 
+Alertas de aprovação pendente, férias próximas e alterações de estado de pedidos de férias devem ser exibidos no Centro de Notificações.
+As notificacoes deve ser associadas ao Supervisor do funcionário. ou seja , o supervisor deve receber notificações sobre as aprovações pendentes de seus subordinados diretos. Os utilizadores com perfil "RH" e "Admin" podem receber notificações de todos os funcionários.
+- Notificações de férias próximas devem ser enviadas 7 dias antes do início das férias.
+- Notificações de alterações de estado de pedidos de férias devem ser enviadas imediatamente após a alteração do estado.
+- As notificações devem ser marcadas como lidas quando o usuário clicar nelas no Centro de Notificações ou no Dashboard.
+- Adicionar um filtro para visualizar apenas notificações não lidas.	
+- Adicionar uma opção para marcar todas as notificações como lidas.
+- Adicionar uma opção para limpar todas as notificações antigas (mais de 30 dias).
+- Implementar paginação ou carregamento infinito para o Centro de Notificações, para melhorar a performance quando houver muitas notificações.
+- Garantir que as notificações sejam exibidas em ordem cronológica, com as mais recentes no topo.
+- Adicionar um ícone de notificação no cabeçalho do sistema que exiba o número de notificações não lidas.

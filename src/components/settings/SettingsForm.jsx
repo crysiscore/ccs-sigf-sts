@@ -21,7 +21,7 @@ function SettingsForm({ value, onChange }) {
             min={0}
             value={value.highBalanceThreshold || 0}
             onChange={(event) => handleChange("highBalanceThreshold", Number(event.target.value))}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           />
         </div>
         <div>
@@ -32,7 +32,7 @@ function SettingsForm({ value, onChange }) {
             type="date"
             value={value.leaveYearStart || ""}
             onChange={(event) => handleChange("leaveYearStart", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           />
         </div>
       </FormSection>
@@ -43,7 +43,7 @@ function SettingsForm({ value, onChange }) {
             type="checkbox"
             checked={value.notifyPending || false}
             onChange={(event) => handleChange("notifyPending", event.target.checked)}
-            className="w-5 h-5 text-emerald-600 border-slate-300 rounded"
+            className="w-5 h-5 text-blue-600 border-slate-300 rounded"
           />
           <label htmlFor="notifyPending" className="text-sm text-slate-600">
             Enviar notificações automáticas para pedidos pendentes
@@ -55,7 +55,7 @@ function SettingsForm({ value, onChange }) {
             type="checkbox"
             checked={value.notifyUpcoming || false}
             onChange={(event) => handleChange("notifyUpcoming", event.target.checked)}
-            className="w-5 h-5 text-emerald-600 border-slate-300 rounded"
+            className="w-5 h-5 text-blue-600 border-slate-300 rounded"
           />
           <label htmlFor="notifyUpcoming" className="text-sm text-slate-600">
             Alertar supervisores sobre férias próximas dos subordinados

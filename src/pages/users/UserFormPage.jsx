@@ -68,7 +68,7 @@ function UserFormPage({ mode = "create" }) {
     <button
       type="submit"
       form="user-form"
-      className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"
+      className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
     >
       {isEditMode ? "Guardar Alterações" : "Criar Utilizador"}
     </button>

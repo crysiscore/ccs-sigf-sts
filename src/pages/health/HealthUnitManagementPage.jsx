@@ -304,7 +304,7 @@ function HealthUnitManagementPage() {
             type="text"
             value={filters.query}
             onChange={(event) => handleFilterChange(activeSection, { query: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Filtrar por nome"
           />
         </div>
@@ -315,7 +315,7 @@ function HealthUnitManagementPage() {
           <select
             value={filters.sort}
             onChange={(event) => handleFilterChange(activeSection, { sort: event.target.value })}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="name-asc">Nome (A → Z)</option>
             <option value="name-desc">Nome (Z → A)</option>
@@ -330,7 +330,7 @@ function HealthUnitManagementPage() {
             onChange={(event) =>
               handleFilterChange(activeSection, { includeInactive: event.target.checked })
             }
-            className="w-5 h-5 border-slate-300 rounded text-emerald-600 focus:ring-emerald-500"
+            className="w-5 h-5 border-slate-300 rounded text-blue-600 focus:ring-blue-500"
           />
           <label htmlFor="includeInactive" className="text-slate-600">
             Mostrar inativos
@@ -347,7 +347,7 @@ function HealthUnitManagementPage() {
                 onChange={(event) =>
                   handleFilterChange("units", { provinceId: event.target.value })
                 }
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
               >
                 <option value="">Todas</option>
                 {provinces.map((province) => (
@@ -366,7 +366,7 @@ function HealthUnitManagementPage() {
                 onChange={(event) =>
                   handleFilterChange("units", { districtId: event.target.value })
                 }
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
               >
                 <option value="">Todos</option>
                 {districts.map((district) => (
@@ -397,7 +397,7 @@ function HealthUnitManagementPage() {
             onClick={() => handleNav(key)}
             className={`px-4 py-2 text-sm rounded-lg border transition ${
               activeSection === key
-                ? "bg-emerald-600 text-white border-emerald-600"
+                ? "bg-blue-600 text-white border-blue-600"
                 : "border-slate-200 text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -411,7 +411,7 @@ function HealthUnitManagementPage() {
           className={`px-4 py-3 rounded-lg text-sm ${
             feedback.type === "error"
               ? "bg-rose-50 border border-rose-200 text-rose-700"
-              : "bg-emerald-50 border border-emerald-200 text-emerald-700"
+              : "bg-blue-50 border border-blue-200 text-blue-700"
           }`}
         >
           {feedback.message}
@@ -430,7 +430,7 @@ function HealthUnitManagementPage() {
               onChange={(event) =>
                 handleFormChange(activeSection, { name: event.target.value })
               }
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
               placeholder={`Nome da ${SECTIONS[activeSection].toLowerCase()}`}
               required
             />
@@ -446,7 +446,7 @@ function HealthUnitManagementPage() {
                   onChange={(event) =>
                     handleFormChange("units", { provinceId: event.target.value })
                   }
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
                   required
                 >
                   <option value="">Selecione</option>
@@ -466,7 +466,7 @@ function HealthUnitManagementPage() {
                   onChange={(event) =>
                     handleFormChange("units", { districtId: event.target.value })
                   }
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
                   required
                 >
                   <option value="">Selecione</option>
@@ -490,7 +490,7 @@ function HealthUnitManagementPage() {
                   isActive: event.target.value === "active",
                 })
               }
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             >
               <option value="active">Ativo</option>
               <option value="inactive">Inativo</option>
@@ -500,7 +500,7 @@ function HealthUnitManagementPage() {
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700 disabled:opacity-60"
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-60"
             disabled={loading}
           >
             {forms[activeSection].id ? "Guardar Alterações" : "Adicionar"}
@@ -558,13 +558,13 @@ function HealthUnitManagementPage() {
                       <span
                         className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold ${
                           item.isActive
-                            ? "bg-emerald-50 text-emerald-700"
+                            ? "bg-blue-50 text-blue-700"
                             : "bg-slate-100 text-slate-500"
                         }`}
                       >
                         <span
                           className={`h-2 w-2 rounded-full ${
-                            item.isActive ? "bg-emerald-500" : "bg-slate-400"
+                            item.isActive ? "bg-blue-500" : "bg-slate-400"
                           }`}
                         />
                         {item.isActive ? "Ativo" : "Inativo"}
@@ -575,7 +575,7 @@ function HealthUnitManagementPage() {
                         <button
                           type="button"
                           onClick={() => handleEdit(activeSection, item)}
-                          className="px-3 py-1.5 text-xs rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                          className="px-3 py-1.5 text-xs rounded-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
                           disabled={loading}
                         >
                           Editar

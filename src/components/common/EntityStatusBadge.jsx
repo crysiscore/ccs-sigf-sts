@@ -1,10 +1,10 @@
 import React from "react";
 
 const statusColors = {
-  active: "bg-emerald-100 text-emerald-700",
+  active: "bg-blue-100 text-blue-700",
   inactive: "bg-slate-200 text-slate-700",
   pending: "bg-amber-100 text-amber-700",
-  approved: "bg-emerald-100 text-emerald-700",
+  approved: "bg-blue-100 text-blue-700",
   rejected: "bg-rose-100 text-rose-700",
   cancelled: "bg-slate-200 text-slate-700",
 };

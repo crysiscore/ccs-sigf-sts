@@ -38,7 +38,14 @@ const buildHeaders = (headers = {}) => {
 
 const handleResponse = async (response) => {
   if (!response.ok) {
-    const message = await response.text();
+    const raw = await response.text();
+    let message = raw;
+    try {
+      const parsed = JSON.parse(raw);
+      message = parsed.error || parsed.message || raw;
+    } catch (parseError) {
+      // resposta não era JSON, mantém texto original
+    }
     throw new Error(message || "Erro ao comunicar com a API.");
   }
   if (response.status === 204) {
@@ -105,7 +112,7 @@ export const apiClient = {
     if (!hasRemoteApi()) {
       throw new Error("Base URL da API não configurada.");
     }
-    const response = await fetch(buildUrl(path), {
+    const response = await fetch(buildUrl(path, options.params), {
       method: "DELETE",
       headers: buildHeaders(options.headers),
     });

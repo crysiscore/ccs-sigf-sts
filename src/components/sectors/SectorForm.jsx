@@ -20,7 +20,7 @@ function SectorForm({ value, onChange }) {
             type="text"
             value={value.name || ""}
             onChange={(event) => handleChange("name", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Nome do sector"
             required
           />
@@ -33,7 +33,7 @@ function SectorForm({ value, onChange }) {
             type="text"
             value={value.unit || ""}
             onChange={(event) => handleChange("unit", event.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             placeholder="Unidade sanitária"
           />
         </div>
@@ -44,7 +44,7 @@ function SectorForm({ value, onChange }) {
           <select
             value={value.isActive ? "active" : "inactive"}
             onChange={(event) => handleChange("isActive", event.target.value === "active")}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
           >
             <option value="active">Ativo</option>
             <option value="inactive">Inativo</option>

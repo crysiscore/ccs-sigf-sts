@@ -1,8 +1,11 @@
 import React from "react";
 import EntityStatusBadge from "../common/EntityStatusBadge";
 
-function SectorTable({ sectors, onEdit, onDeactivate }) {
+function SectorTable({ sectors, onEdit, onToggleStatus, loading = false }) {
   if (!sectors.length) {
+    if (loading) {
+      return <p className="text-sm text-slate-500">A carregar sectores...</p>;
+    }
     return <p className="text-sm text-slate-500">Nenhum sector registado.</p>;
   }
 
@@ -29,17 +32,23 @@ function SectorTable({ sectors, onEdit, onDeactivate }) {
                 <div className="inline-flex gap-2">
                   <button
                     type="button"
-                    className="text-emerald-600 hover:text-emerald-700"
+                    className="px-3 py-1.5 text-xs rounded-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
                     onClick={() => onEdit?.(sector)}
+                    disabled={loading}
                   >
                     Editar
                   </button>
                   <button
                     type="button"
-                    className="text-rose-500 hover:text-rose-600"
-                    onClick={() => onDeactivate?.(sector)}
+                    className={`px-3 py-1.5 text-xs rounded-full border transition disabled:opacity-50 disabled:cursor-not-allowed ${
+                      sector.isActive
+                        ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                        : "border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-100"
+                    }`}
+                    onClick={() => onToggleStatus?.(sector)}
+                    disabled={loading}
                   >
-                    Desativar
+                    {sector.isActive ? "Desativar" : "Ativar"}
                   </button>
                 </div>
               </td>

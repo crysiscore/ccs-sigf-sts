@@ -6,7 +6,6 @@ import VacationTable from "../../components/vacations/VacationTable";
 import { vacationService } from "../../services/vacationService";
 import { workerService } from "../../services/workerService";
 import { sectorService } from "../../services/sectorService";
-import { notificationService } from "../../services/notificationService";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { exportToExcel } from "../../utils/exportExcel";
 
@@ -47,9 +46,17 @@ function VacationListPage() {
         return {
           ...record,
           workerName: worker ? worker.fullName : record.workerId,
-          totalDays: record.startDate && record.endDate
-            ? Math.ceil((new Date(record.endDate) - new Date(record.startDate)) / (1000 * 60 * 60 * 24)) + 1
-            : null,
+          totalDays:
+            record.totalDays ??
+            (record.startDate && record.endDate
+              ? Math.ceil(
+                  (new Date(record.endDate) - new Date(record.startDate)) /
+                    (1000 * 60 * 60 * 24)
+                ) + 1
+              : null),
+          businessDays: record.businessDays ?? null,
+          holidayDays: record.holidayDays ?? null,
+          weekendDays: record.weekendDays ?? null,
         };
       });
       setRequests(decorated);
@@ -70,16 +77,11 @@ function VacationListPage() {
 
   const handleApprove = async (request) => {
     await vacationService.approve(request.id, currentUserId);
-    await notificationService.create({
-      type: "approval",
-      message: `Pedido de férias ${request.id} aprovado.`,
-      relatedEntityId: request.id,
-    });
     loadRequests(filters);
   };
 
   const handleReject = async (request) => {
-    await vacationService.reject(request.id, currentUserId, "Rejeitado automaticamente");
+    await vacationService.reject(request.id, "Rejeitado automaticamente");
     loadRequests(filters);
   };
 
@@ -91,6 +93,8 @@ function VacationListPage() {
         { header: "Trabalhador", accessor: "workerName" },
         { header: "Data de Início", accessor: "startDate" },
         { header: "Data de Fim", accessor: "endDate" },
+        { header: "Dias Úteis", accessor: (row) => row.businessDays ?? "" },
+        { header: "Feriados", accessor: (row) => row.holidayDays ?? "" },
         { header: "Total de Dias", accessor: (row) => row.totalDays ?? "" },
         { header: "Estado", accessor: "status" },
       ],
@@ -102,14 +106,14 @@ function VacationListPage() {
     <>
       <button
         type="button"
-        className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"
+        className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
         onClick={() => navigate("/vacations/new")}
       >
         Novo Pedido
       </button>
       <button
         type="button"
-        className="px-4 py-2 rounded-lg border border-emerald-200 text-emerald-700 text-sm hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="px-4 py-2 rounded-lg border border-blue-200 text-blue-700 text-sm hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={handleExport}
         disabled={!requests.length}
       >

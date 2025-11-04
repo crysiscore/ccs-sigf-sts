@@ -18,6 +18,7 @@ function WorkerTable({ workers, onSelect, onEdit, onDeactivate, onActivate }) {
             <th className="px-4 py-3 text-left">Nome</th>
             <th className="px-4 py-3 text-left">Sector</th>
             <th className="px-4 py-3 text-left">Unidade Sanitária</th>
+            <th className="px-4 py-3 text-left">Supervisor</th>
             <th className="px-4 py-3 text-left">Posição</th>
             <th className="px-4 py-3 text-left">Saldo</th>
             <th className="px-4 py-3 text-left">Estado</th>
@@ -30,16 +31,15 @@ function WorkerTable({ workers, onSelect, onEdit, onDeactivate, onActivate }) {
               <td className="px-4 py-3 font-medium text-slate-800">
                 <button
                   type="button"
-                  className="hover:text-emerald-600"
+                  className="hover:text-blue-600"
                   onClick={() => onSelect?.(worker)}
                 >
                   {worker.fullName}
                 </button>
               </td>
               <td className="px-4 py-3">{worker.sectorName || worker.sectorId}</td>
-              <td className="px-4 py-3">
-                {worker.healthUnitName || "—"}
-              </td>
+              <td className="px-4 py-3">{worker.healthUnitName || "—"}</td>
+              <td className="px-4 py-3">{worker.supervisorName || "—"}</td>
               <td className="px-4 py-3">{worker.position}</td>
               <td className="px-4 py-3">
                 <span className="font-semibold">{worker.vacationBalance}</span> dias
@@ -51,11 +51,11 @@ function WorkerTable({ workers, onSelect, onEdit, onDeactivate, onActivate }) {
                 <div className="inline-flex gap-2 justify-end">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-300"
+                    className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 hover:border-blue-300"
                     onClick={() => onEdit?.(worker)}
                     title="Editar trabalhador"
                   >
-                    <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                    <span className="inline-block h-2 w-2 rounded-full bg-blue-500" />
                     Editar
                   </button>
                   {((worker.status || "").toLowerCase() === "active" && onDeactivate) ? (

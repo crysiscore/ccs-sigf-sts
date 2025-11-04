@@ -1,6 +1,13 @@
 import dotenv from "dotenv";
+import { dirname, resolve } from "path";
+import { fileURLToPath } from "url";
 
-dotenv.config();
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+dotenv.config({
+  path: resolve(__dirname, "../.env"),
+  override: true,
+});
 
 const tenantId = process.env.AZURE_TENANT_ID || "common";
 const authority =

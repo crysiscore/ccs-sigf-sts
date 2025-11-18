@@ -1,0 +1,18 @@
+version: '3.3'
+services:
+  db-sigf:
+    image: hub.csaude.org.mz/idmed/postgres:15.6
+    #build: csaude-idmed-current/app/postgres
+    shm_size: 2g
+    ports:
+      - "5454:5432"
+    environment:
+      POSTGRES_DB: sigf
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      TZ: Africa/Maputo
+    volumes:
+      - "./pgmaster-data:/var/lib/postgresql/data"
+      - "/etc/timezone:/etc/timezone:ro"
+      - "/etc/localtime:/etc/localtime:ro"
+    restart: always

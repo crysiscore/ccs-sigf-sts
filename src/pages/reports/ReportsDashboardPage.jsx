@@ -35,7 +35,7 @@ function ReportsDashboardPage() {
       {stats ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
-            label="Trabalhadores"
+            label="Colaboradores"
             value={stats.totalWorkers}
             icon={<FontAwesomeIcon icon={faUsers} />}
             helper="Registados no sistema"
@@ -56,7 +56,7 @@ function ReportsDashboardPage() {
             label="Saldo Médio"
             value={`${stats.meanBalance} dias`}
             icon={<FontAwesomeIcon icon={faScaleBalanced} />}
-            helper="Entre todos os trabalhadores"
+            helper="Entre todos os Colaboradores"
           />
         </div>
       ) : (

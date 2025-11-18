@@ -27,4 +27,6 @@ yarn-debug.log*
 yarn-error.log*
 
 # backend database data
-src/backend/database/
+src/backend/database/pgmaster-data/
+
+*.xlsx

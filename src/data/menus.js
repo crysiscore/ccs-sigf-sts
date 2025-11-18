@@ -32,7 +32,7 @@ const initMenu = [
     label: "Gestão",
   },
   {
-    label: "Trabalhadores",
+    label: "Colaboradores",
     icon: faUsers,
     path: "/workers",
     submenu: [

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import FormSection from "../common/FormSection";
 
 function VacationForm({
@@ -11,6 +11,26 @@ function VacationForm({
   calcError,
   selectedWorker,
 }) {
+  const [workerQuery, setWorkerQuery] = useState("");
+  const [showWorkerList, setShowWorkerList] = useState(false);
+
+  const filteredWorkers = useMemo(() => {
+    const term = workerQuery.trim().toLowerCase();
+    if (!term) return workers;
+    return workers.filter((worker) => worker.fullName.toLowerCase().includes(term));
+  }, [workerQuery, workers]);
+
+  useEffect(() => {
+    if (!value.workerId) {
+      setWorkerQuery("");
+      return;
+    }
+    const selected = workers.find((worker) => String(worker.id) === String(value.workerId));
+    if (selected) {
+      setWorkerQuery(selected.fullName);
+    }
+  }, [value.workerId, workers]);
+
   const handleChange = (field, fieldValue) => {
     onChange({
       ...value,
@@ -21,24 +41,48 @@ function VacationForm({
   return (
     <div className="space-y-6">
       <FormSection title="Pedido de Férias">
-        <div>
+        <div className="relative">
           <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
             Trabalhador
           </label>
-          <select
-            value={value.workerId || ""}
-            onChange={(event) => handleChange("workerId", event.target.value)}
+          <input
+            type="text"
+            value={workerQuery}
+            onChange={(event) => {
+              setWorkerQuery(event.target.value);
+              setShowWorkerList(true);
+            }}
+            onFocus={() => setShowWorkerList(true)}
+            onBlur={() => setTimeout(() => setShowWorkerList(false), 150)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
+            placeholder="Pesquisar por nome"
             disabled={disabled}
-            required
-          >
-            <option value="">Selecione um trabalhador</option>
-            {workers.map((worker) => (
-              <option key={worker.id} value={worker.id}>
-                {worker.fullName}
-              </option>
-            ))}
-          </select>
+            autoComplete="off"
+          />
+          {showWorkerList && !disabled && (
+            <div className="absolute z-20 mt-1 w-full max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg">
+              {filteredWorkers.length ? (
+                filteredWorkers.map((worker) => (
+                  <button
+                    type="button"
+                    key={worker.id}
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      handleChange("workerId", worker.id);
+                      setWorkerQuery(worker.fullName);
+                      setShowWorkerList(false);
+                    }}
+                  >
+                    {worker.fullName}
+                  </button>
+                ))
+              ) : (
+                <p className="px-3 py-2 text-sm text-slate-500">Nenhum trabalhador encontrado.</p>
+              )}
+            </div>
+          )}
+          <input type="hidden" value={value.workerId || ""} required />
           {selectedWorker && (
             <p className="text-xs text-slate-500 mt-1">
               Saldo disponível:{" "}

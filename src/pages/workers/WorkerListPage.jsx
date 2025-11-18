@@ -43,7 +43,7 @@ function WorkerListPage() {
           }))
         );
       } catch (error) {
-        console.warn("Falha ao carregar dados auxiliares de trabalhadores", error);
+        console.warn("Falha ao carregar dados auxiliares de colaboradores", error);
         setHealthUnits([]);
       }
     };
@@ -113,7 +113,7 @@ function WorkerListPage() {
 
   const handleExportWorkers = () => {
     exportToExcel({
-      fileName: "Trabalhadores",
+      fileName: "Colaboradores",
       columns: [
         { header: "Nome", accessor: "fullName" },
         { header: "Sector", accessor: "sectorName" },
@@ -157,8 +157,8 @@ function WorkerListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Gestão de Trabalhadores"
-        description="Registo, edição e monitoria dos trabalhadores da organização."
+        title="Gestão de Colaboradores"
+        description="Registo, edição e monitoria dos colaboradores da organização."
         actions={actions}
       />
 
@@ -169,27 +169,23 @@ function WorkerListPage() {
         healthUnits={healthUnits}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          {loading ? (
-            <p className="text-sm text-slate-500">A carregar trabalhadores...</p>
-          ) : (
-            <WorkerTable
-              workers={workers}
-              onSelect={setSelectedWorker}
-              onEdit={(worker) => navigate(`/workers/${worker.id}/edit`)}
-              onDeactivate={handleDeactivate}
-              onActivate={handleReactivate}
-            />
-          )}
-        </div>
-        <div className="space-y-4">
-          <WorkerSummaryCard
-            worker={selectedWorker}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm">
+        {loading ? (
+          <p className="text-sm text-slate-500 p-4">A carregar colaboradores...</p>
+        ) : (
+          <WorkerTable
+            workers={workers}
+            onSelect={setSelectedWorker}
             onEdit={(worker) => navigate(`/workers/${worker.id}/edit`)}
+            onDeactivate={handleDeactivate}
+            onActivate={handleReactivate}
           />
-        </div>
+        )}
       </div>
+      <WorkerSummaryCard
+        worker={selectedWorker}
+        onEdit={(worker) => navigate(`/workers/${worker.id}/edit`)}
+      />
     </div>
   );
 }

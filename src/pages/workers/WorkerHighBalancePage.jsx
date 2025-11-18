@@ -99,7 +99,7 @@ function WorkerHighBalancePage() {
     <div className="space-y-6">
       <PageHeader
         title="Saldo de Férias Elevado"
-        description="Monitoriza trabalhadores com acumulado de férias acima do limite definido em configuração."
+        description="Monitora colaboradores com acumulado de férias acima do limite definido em configuração."
         actions={
           <button
             type="button"

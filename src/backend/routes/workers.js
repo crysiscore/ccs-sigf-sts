@@ -180,7 +180,7 @@ router.post(
     if (!resolvedHealthUnitId) {
       return res.status(400).json({
         error:
-          "Nenhuma unidade sanitária disponível. Configure unidades sanitárias antes de registar trabalhadores.",
+          "Nenhuma unidade sanitária disponível. Configure unidades sanitárias antes de registar colaboradores.",
       });
     }
 
@@ -385,7 +385,7 @@ router.post(
     }
 
     res.status(201).json({
-      message: `Importação concluída com sucesso, importados ${normalizedRows.length} trabalhadores.`,
+      message: `Importação concluída com sucesso, importados ${normalizedRows.length} colaboradores.`,
       imported: normalizedRows.length,
     });
   })
@@ -460,7 +460,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const payload = Array.isArray(req.body) ? req.body : req.body.workers;
     if (!Array.isArray(payload) || !payload.length) {
-      return res.status(400).json({ error: "Lista de trabalhadores inválida" });
+      return res.status(400).json({ error: "Lista de colaboradores inválida" });
     }
 
     const client = await getClient();

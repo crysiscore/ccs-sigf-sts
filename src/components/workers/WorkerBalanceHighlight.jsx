@@ -5,10 +5,10 @@ function WorkerBalanceHighlight({ workers, threshold }) {
   return (
     <div className="bg-white border border-blue-100 rounded-xl shadow-sm p-6">
       <h3 className="text-lg font-semibold text-blue-700">
-        Trabalhadores com saldo de férias acima de {threshold} dias
+        Colaboradores com saldo de férias acima de {threshold} dias
       </h3>
       {!workers.length ? (
-        <p className="text-sm text-slate-500 mt-3">Nenhum trabalhador dentro deste critério.</p>
+        <p className="text-sm text-slate-500 mt-3">Nenhum colaborador dentro deste critério.</p>
       ) : (
         <ul className="mt-4 space-y-3">
           {workers.map((worker) => (

@@ -13,7 +13,7 @@ function WorkerImportPage() {
       const result = await workerService.importFromSpreadsheet(rows);
       const message = result?.message
         ? result.message
-        : `Importação concluída com sucesso, importados ${result?.imported ?? rows.length} trabalhadores.`;
+        : `Importação concluída com sucesso, importados ${result?.imported ?? rows.length} colaboradores.`;
       setFeedback({ type: "success", message });
       setTimeout(() => navigate("/workers"), 1200);
     } catch (error) {
@@ -24,8 +24,8 @@ function WorkerImportPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Importar Trabalhadores via Excel"
-        description="Carregue um ficheiro CSV/Excel exportado previamente para registar vários trabalhadores de uma só vez."
+        title="Importar Colaboradores via Excel"
+        description="Carregue um ficheiro CSV/Excel exportado previamente para registar vários colaboradores de uma só vez."
       />
 
       {feedback && (

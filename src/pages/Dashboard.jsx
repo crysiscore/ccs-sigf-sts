@@ -110,7 +110,7 @@ function Dashboard() {
         {stats ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <StatCard
-              label="Trabalhadores"
+              label="Colaboradores"
               value={stats.totalWorkers}
               icon={<FontAwesomeIcon icon={faUsers} />}
               helper="Registados"

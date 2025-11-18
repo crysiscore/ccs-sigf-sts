@@ -1,51 +1,46 @@
-# bGreen Template Reactjs <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fgithub.com%2Fteguhoktian%2Fbgreen-template.git&text=Free%20mobile%20friendly%20Reactjs%20Tailwind%20Template%20on%20Github" target="_blank">![Tweet](https://img.shields.io/twitter/url/http/shields.io.svg?style=social&logo=twitter)</a>
+# SIGF-STS – Sistema de Gestão de Férias
 
-![bGreen Template](https://github.com/teguhoktian/bgreen-template/blob/master/public/bGreenMockUp.png?raw=true)
+Aplicação web utilizada pelo Centro de Coordenação da Saúde para gerir pedidos de férias dos colaboradores do STS. O projeto contém:
 
-### Get Started
+- **Frontend React + Tailwind** com painel para RH, Administração e Supervisores.
+- **Backend Node/Express + PostgreSQL** para autenticação via Microsoft 365, provisionamento automático de trabalhadores/utilizadores, gestão de unidades sanitárias, sectores, notificações e pedidos de férias.
 
-- Install NodeJS **LTS** version from <a href="https://nodejs.org/en/">NodeJs Official Page</a>
-- Download the product on this page
-- Unzip the downloaded file to a folder in your computer
-- Open Terminal
-- Go to your file project (where you’ve unzipped the product)
-- (If you are on a linux based terminal) Simply run `npm run install:clean`
-- (If not) Run in terminal `npm install`
-- (If not) Run in terminal `npm run build` for build your project
-- (If not) Run in terminal `npm run dev`
-- Navigate to https://localhost:3000
-- Check more about [Tailwind CSS](https://tailwindcss.com/)
+## Pré-requisitos
 
-### Pages
+- Node.js LTS (18+) e npm.
+- Docker/Docker Compose (para subir a base de dados localmente).
+- Conta Microsoft 365/Azure AD configurada no `.env`.
 
-There some simple of sample pages that i created on this template.
+## Como executar
 
-Here are all the page from the project:
+1. Instale dependências:
+   ```bash
+   npm install
+   ```
+2. Inicialize a base de dados local:
+   ```bash
+   cd src/backend/database
+   docker-compose up -d
+   ```
+3. Inicie o backend:
+   ```bash
+   cd ../../..
+   npm run backend
+   ```
+4. Inicie o frontend:
+   ```bash
+   npm start
+   ```
+5. Aceda a <http://localhost:3000> e autentique-se com a conta Microsoft corporativa.
 
-- Dashboard
-- Halaman
-  - Blank
-  - 404 Not Found
-- Table dan Form
-  - Table
-  - Form
-- Otentikasi
-  - Login
-  - Register
+## Principais funcionalidades
 
-### Fully Responsive
+- Provisionamento automático de trabalhadores/utilizadores após o login Azure.
+- Gestão de sectores, unidades sanitárias, supervisores e saldos de férias.
+- Pedidos de férias com cálculo automático de dias úteis/feriados, aprovações e notificações.
+- Relatórios mensais, exportações e calendário anual.
+- Centro de notificações com filtros, paginação e indicadores de não lidos.
 
-This template provides Responsive Navigation and Mobile Friendly Feature based on Tailwind CSS and Javascript.
+## Licença
 
-### Licensing
-
-- Copyright 2023 [Raincode.My.Id](https://raincode.my.id)
-- Licensed under **MIT**
-
-### Demo
-
-Demo: <a href="https://thriving-kataifi-7c5d45.netlify.app/">Demo with Netlify</a>
-
-### Donation
-
-Buy Me some Cofee and Snack with Donate me at [Saweria](https://saweria.co/raincodemyid)
+MIT © Centro de Coordenação da Saúde. O projeto reutiliza partes do template “bGreen” e foi adaptado para o SIGF-STS.

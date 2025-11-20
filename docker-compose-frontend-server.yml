@@ -1,0 +1,20 @@
+version: "3.9"
+
+services:
+  sgf-frontend:
+    image: crysiscore/sgf-sts-frontend:v1
+    container_name: sgf-sts-frontend
+    restart: unless-stopped
+    depends_on:
+      sgf-backend:
+        condition: service_started
+    env_file:
+      - ./.env.frontend
+    ports:
+      - "5463:80"
+    networks:
+      - sgf-frontend-net
+
+networks:
+  sgf-frontend-net:
+    driver: bridge

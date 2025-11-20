@@ -21,13 +21,19 @@ const getKey = (header, callback) => {
   });
 };
 
+// Vários tokens Entra podem trazer aud como GUID ou como "api://<guid>".
+const expectedAudiences = [env.azure.clientId];
+if (env.azure.clientId && !env.azure.clientId.startsWith("api://")) {
+  expectedAudiences.push(`api://${env.azure.clientId}`);
+}
+
 export const verifyMicrosoftToken = (accessToken) =>
   new Promise((resolve, reject) => {
     jwt.verify(
       accessToken,
       getKey,
       {
-        audience: env.azure.clientId,
+        audience: expectedAudiences,
         algorithms: ["RS256"],
       },
       (err, decoded) => {

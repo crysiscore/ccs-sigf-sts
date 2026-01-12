@@ -6,6 +6,7 @@ const defaultHeaders = {
 };
 
 let authToken = null;
+let refreshHandler = null;
 
 const hasRemoteApi = () => Boolean(API_BASE_URL);
 
@@ -54,6 +55,37 @@ const handleResponse = async (response) => {
   return response.json();
 };
 
+const buildRequestInit = (method, body, headers) => {
+  const init = { method, headers };
+  if (body !== undefined) {
+    init.body = JSON.stringify(body);
+  }
+  return init;
+};
+
+const request = async (method, path, body, options = {}, allowRetry = true) => {
+  if (!hasRemoteApi()) {
+    throw new Error("Base URL da API não configurada.");
+  }
+  const url = buildUrl(path, options.params);
+  const headers = buildHeaders(options.headers);
+  const response = await fetch(url, buildRequestInit(method, body, headers));
+  if (response.status === 401 && refreshHandler && allowRetry) {
+    try {
+      await refreshHandler();
+    } catch (error) {
+      // mantém erro original se o refresh falhar
+    }
+    const retryHeaders = buildHeaders(options.headers);
+    const retryResponse = await fetch(
+      url,
+      buildRequestInit(method, body, retryHeaders)
+    );
+    return handleResponse(retryResponse);
+  }
+  return handleResponse(response);
+};
+
 export const apiClient = {
   hasRemoteApi,
   setAuthToken(token) {
@@ -62,60 +94,28 @@ export const apiClient = {
   clearAuthToken() {
     authToken = null;
   },
+  setRefreshHandler(handler) {
+    refreshHandler = handler;
+  },
+  clearRefreshHandler() {
+    refreshHandler = null;
+  },
   getAuthToken() {
     return authToken;
   },
   async get(path, options = {}) {
-    if (!hasRemoteApi()) {
-      throw new Error("Base URL da API não configurada.");
-    }
-    const response = await fetch(buildUrl(path, options.params), {
-      method: "GET",
-      headers: buildHeaders(options.headers),
-    });
-    return handleResponse(response);
+    return request("GET", path, undefined, options);
   },
   async post(path, body, options = {}) {
-    if (!hasRemoteApi()) {
-      throw new Error("Base URL da API não configurada.");
-    }
-    const response = await fetch(buildUrl(path), {
-      method: "POST",
-      body: JSON.stringify(body),
-      headers: buildHeaders(options.headers),
-    });
-    return handleResponse(response);
+    return request("POST", path, body, options);
   },
   async put(path, body, options = {}) {
-    if (!hasRemoteApi()) {
-      throw new Error("Base URL da API não configurada.");
-    }
-    const response = await fetch(buildUrl(path), {
-      method: "PUT",
-      body: JSON.stringify(body),
-      headers: buildHeaders(options.headers),
-    });
-    return handleResponse(response);
+    return request("PUT", path, body, options);
   },
   async patch(path, body, options = {}) {
-    if (!hasRemoteApi()) {
-      throw new Error("Base URL da API não configurada.");
-    }
-    const response = await fetch(buildUrl(path), {
-      method: "PATCH",
-      body: JSON.stringify(body),
-      headers: buildHeaders(options.headers),
-    });
-    return handleResponse(response);
+    return request("PATCH", path, body, options);
   },
   async delete(path, options = {}) {
-    if (!hasRemoteApi()) {
-      throw new Error("Base URL da API não configurada.");
-    }
-    const response = await fetch(buildUrl(path, options.params), {
-      method: "DELETE",
-      headers: buildHeaders(options.headers),
-    });
-    return handleResponse(response);
+    return request("DELETE", path, undefined, options);
   },
 };

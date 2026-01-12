@@ -91,6 +91,13 @@ export function AuthProvider({ children }) {
   }, [accounts, instance, resetSession]);
 
   useEffect(() => {
+    apiClient.setRefreshHandler(acquireBackendSession);
+    return () => {
+      apiClient.clearRefreshHandler();
+    };
+  }, [acquireBackendSession]);
+
+  useEffect(() => {
     const bootstrap = async () => {
       try {
         const storedToken =

@@ -66,7 +66,7 @@ test("vacation requests across years with disposable PostgreSQL", async (t) => {
   assert.deepEqual(await preview(), { businessDays: 29, totalDays: 44, holidayDays: 1, weekendDays: 14 });
 
   await request("/", "POST", interval, 400, /Saldo/);
-  await request("/", "POST", { ...interval, startDate: "2027-01-01" }, 400, /ano corrente/);
+  await request("/", "POST", { ...interval, startDate: "2025-12-31" }, 400, /ano anterior/);
   await request("/", "POST", { ...interval, endDate: "2027-02-30" }, 400, /inválidas/);
   await request("/", "POST", { ...interval, endDate: "2026-12-11" }, 400, /posterior/);
 
@@ -84,6 +84,15 @@ test("vacation requests across years with disposable PostgreSQL", async (t) => {
   const futureWorkerId = "44444444-4444-4444-4444-444444444444";
   await pool.query("DELETE FROM vacation_requests WHERE worker_id = $1", [futureWorkerId]);
   await pool.query("UPDATE workers SET vacation_balance = 900 WHERE id = $1", [futureWorkerId]);
+  const january = { workerId: futureWorkerId, startDate: "2027-01-11", endDate: "2027-01-22" };
+  const futureRequest = await request("/", "POST", january, 201);
+  assert.equal(futureRequest.startDate, january.startDate);
+  assert.equal(futureRequest.businessDays, 10);
+  const rescheduled = await request(`/${futureRequest.id}`, "PUT", {
+    startDate: "2028-02-01", endDate: "2028-02-10",
+  }, 200);
+  assert.equal(rescheduled.startDate, "2028-02-01");
+  assert.equal(rescheduled.endDate, "2028-02-10");
   const longRequest = await request("/", "POST", {
     ...interval, workerId: futureWorkerId, endDate: "2028-01-24",
   }, 201);
@@ -93,7 +102,7 @@ test("vacation requests across years with disposable PostgreSQL", async (t) => {
   assert.equal(extended.endDate, "2028-01-24");
 
   t.mock.timers.setTime(Date.parse("2027-01-05T12:00:00Z"));
-  await request(`/${created.id}`, "PUT", { startDate: "2026-12-11" }, 400, /ano corrente/);
+  await request(`/${created.id}`, "PUT", { startDate: "2026-12-11" }, 400, /ano anterior/);
   await request(`/${created.id}`, "PUT", { endDate: "2026-12-11" }, 400, /posterior/);
   const updated = await request(`/${created.id}`, "PUT", interval, 200);
   assert.equal(updated.startDate, interval.startDate);

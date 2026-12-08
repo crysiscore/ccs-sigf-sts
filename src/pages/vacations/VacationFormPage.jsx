@@ -158,10 +158,10 @@ function VacationFormPage({ mode = "create" }) {
       setFeedback({ type: "error", message: "A data de fim não pode ser anterior à data de início." });
       return;
     }
-    if (form.startDate !== originalStartDate && new Date(form.startDate).getUTCFullYear() !== currentYear) {
+    if (form.startDate !== originalStartDate && new Date(form.startDate).getUTCFullYear() < currentYear) {
       setFeedback({
         type: "error",
-        message: `A data de início deve estar dentro do ano corrente (${currentYear}).`,
+        message: `A data de início não pode ser anterior a 1 de Janeiro de ${currentYear}.`,
       });
       return;
     }

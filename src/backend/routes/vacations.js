@@ -28,7 +28,7 @@ const parseDateOnly = (input) => {
     && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
 };
 
-const isDateInCurrentYear = (date) => date.getUTCFullYear() === new Date().getUTCFullYear();
+const isDateInPastYear = (date) => date.getUTCFullYear() < new Date().getUTCFullYear();
 
 const toDateKey = (value) => {
   const parsed = parseDateOnly(value);
@@ -456,8 +456,8 @@ router.post(
     if (parsedStartDate > parsedEndDate) {
       return res.status(400).json({ error: "Data de início não pode ser posterior à data de fim" });
     }
-    if (!isDateInCurrentYear(parsedStartDate)) {
-      return res.status(400).json({ error: "A data de início deve estar dentro do ano corrente." });
+    if (isDateInPastYear(parsedStartDate)) {
+      return res.status(400).json({ error: "A data de início não pode pertencer a um ano anterior ao ano corrente." });
     }
 
     const { rows: workerRows } = await query(
@@ -596,8 +596,8 @@ router.put(
 
     const isStartDateChanged = toDateKey(effectiveStartDate) !== toDateKey(existing.start_date);
     const isDateChanged = isStartDateChanged || toDateKey(effectiveEndDate) !== toDateKey(existing.end_date);
-    if (isStartDateChanged && !isDateInCurrentYear(parsedStartDate)) {
-      return res.status(400).json({ error: "A data de início deve estar dentro do ano corrente." });
+    if (isStartDateChanged && isDateInPastYear(parsedStartDate)) {
+      return res.status(400).json({ error: "A data de início não pode pertencer a um ano anterior ao ano corrente." });
     }
 
     if (existing.status !== "pending" && isDateChanged) {

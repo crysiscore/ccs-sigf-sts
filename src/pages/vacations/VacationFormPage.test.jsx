@@ -49,7 +49,8 @@ test("submits a new request even when the end is in the following year", async (
   fireEvent.mouseDown(await screen.findByRole("button", { name: "Colaborador de Teste" }));
   const start = screen.getByLabelText("Data de Início");
   const end = screen.getByLabelText("Data de Fim");
-  expect(start.getAttribute("max")).toBe("2026-12-31");
+  expect(start.hasAttribute("max")).toBe(false);
+  expect(start.getAttribute("min")).toBe("2026-01-01");
 
   fireEvent.change(start, { target: { value: startDate } });
   fireEvent.change(end, { target: { value: endDate } });
@@ -75,5 +76,25 @@ test("updates the end in January with the original December start", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Guardar Alterações" }));
   await waitFor(() => expect(vacationService.update).toHaveBeenCalledWith(
     "42", expect.objectContaining({ startDate, endDate: "2028-01-24" })
+  ));
+});
+
+test("accepts both dates in a future year when creating a request", async () => {
+  renderVacationPage("create");
+  fireEvent.focus(screen.getByPlaceholderText("Pesquisar por nome"));
+  fireEvent.mouseDown(await screen.findByRole("button", { name: "Colaborador de Teste" }));
+  const start = screen.getByLabelText("Data de Início");
+  const end = screen.getByLabelText("Data de Fim");
+  fireEvent.change(start, { target: { value: "2027-01-11" } });
+  fireEvent.change(end, { target: { value: "2027-01-22" } });
+  expect(start.checkValidity()).toBe(true);
+  expect(end.checkValidity()).toBe(true);
+  await waitFor(() => expect(vacationService.calculateBusinessDays).toHaveBeenCalledWith({
+    startDate: "2027-01-11", endDate: "2027-01-22",
+  }));
+  await screen.findByText("30");
+  fireEvent.click(screen.getByRole("button", { name: "Submeter Pedido" }));
+  await waitFor(() => expect(vacationService.create).toHaveBeenCalledWith(
+    expect.objectContaining({ workerId, startDate: "2027-01-11", endDate: "2027-01-22" })
   ));
 });

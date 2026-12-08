@@ -22,6 +22,7 @@ function VacationFormPage({ mode = "create" }) {
   });
   const [loading, setLoading] = useState(false);
   const [originalStatus, setOriginalStatus] = useState("pending");
+  const [originalStartDate, setOriginalStartDate] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [dayInfo, setDayInfo] = useState({
     businessDays: null,
@@ -54,6 +55,7 @@ function VacationFormPage({ mode = "create" }) {
           status: record.status,
         });
         setOriginalStatus(record.status);
+        setOriginalStartDate(record.startDate);
         setDayInfo({
           businessDays: record.businessDays ?? null,
           totalDays: record.totalDays ?? null,
@@ -138,6 +140,7 @@ function VacationFormPage({ mode = "create" }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFeedback(null);
+    const currentYear = new Date().getUTCFullYear();
 
     if (!form.workerId) {
       setFeedback({ type: "error", message: "Selecione o trabalhador para o pedido." });
@@ -153,6 +156,13 @@ function VacationFormPage({ mode = "create" }) {
     }
     if (new Date(form.endDate) < new Date(form.startDate)) {
       setFeedback({ type: "error", message: "A data de fim não pode ser anterior à data de início." });
+      return;
+    }
+    if (form.startDate !== originalStartDate && new Date(form.startDate).getUTCFullYear() !== currentYear) {
+      setFeedback({
+        type: "error",
+        message: `A data de início deve estar dentro do ano corrente (${currentYear}).`,
+      });
       return;
     }
     if (calcError) {
@@ -283,6 +293,7 @@ function VacationFormPage({ mode = "create" }) {
             calculating={calculatingDays}
             calcError={calcError}
             selectedWorker={selectedWorker}
+            originalStartDate={originalStartDate}
           />
         </form>
       )}

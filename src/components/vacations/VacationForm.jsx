@@ -10,9 +10,13 @@ function VacationForm({
   calculating = false,
   calcError,
   selectedWorker,
+  originalStartDate,
 }) {
   const [workerQuery, setWorkerQuery] = useState("");
   const [showWorkerList, setShowWorkerList] = useState(false);
+  const currentYear = new Date().getUTCFullYear();
+  const minDate = `${currentYear}-01-01`;
+  const maxDate = `${currentYear}-12-31`;
 
   const filteredWorkers = useMemo(() => {
     const term = workerQuery.trim().toLowerCase();
@@ -93,15 +97,18 @@ function VacationForm({
           )}
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+          <label htmlFor="vacation-start-date" className="block text-xs font-semibold text-slate-500 uppercase mb-1">
             Data de Início
           </label>
           <input
+            id="vacation-start-date"
             type="date"
             value={value.startDate || ""}
             onChange={(event) => handleChange("startDate", event.target.value)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             disabled={disabled}
+            min={originalStartDate && originalStartDate < minDate ? originalStartDate : minDate}
+            max={originalStartDate && originalStartDate > maxDate ? originalStartDate : maxDate}
             required
           />
           {calculating ? (
@@ -125,15 +132,17 @@ function VacationForm({
           ) : null}
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">
+          <label htmlFor="vacation-end-date" className="block text-xs font-semibold text-slate-500 uppercase mb-1">
             Data de Fim
           </label>
           <input
+            id="vacation-end-date"
             type="date"
             value={value.endDate || ""}
             onChange={(event) => handleChange("endDate", event.target.value)}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
             disabled={disabled}
+            min={value.startDate || minDate}
             required
           />
         </div>

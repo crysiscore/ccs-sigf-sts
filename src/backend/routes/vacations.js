@@ -9,21 +9,31 @@ const runQuery = (client, text, params = []) =>
   client ? client.query(text, params) : query(text, params);
 
 const parseDateOnly = (input) => {
-  if (!input) return null;
   if (input instanceof Date) {
-    return new Date(Date.UTC(input.getUTCFullYear(), input.getUTCMonth(), input.getUTCDate()));
+    // PostgreSQL DATE values from pg are represented as local midnight.
+    const date = new Date(0);
+    date.setUTCFullYear(input.getFullYear(), input.getMonth(), input.getDate());
+    return Number.isFinite(date.getTime()) ? date : null;
   }
-  const [year, month, day] = String(input).split("T")[0].split("-").map(Number);
-  if ([year, month, day].some((value) => Number.isNaN(value))) {
-    return null;
-  }
-  return new Date(Date.UTC(year, month - 1, day));
+
+  const datePart = typeof input === "string" && input.split("T")[0];
+  const match = datePart && /^(\+?\d{4,6})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (!match) return null;
+
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+
+  return year > 0 && date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
 };
+
+const isDateInCurrentYear = (date) => date.getUTCFullYear() === new Date().getUTCFullYear();
 
 const toDateKey = (value) => {
   const parsed = parseDateOnly(value);
   if (!parsed) return null;
-  return parsed.toISOString().split("T")[0];
+  return parsed.toISOString().split("T")[0].replace(/^\+0*/, "");
 };
 
 const fetchActiveHolidays = async (startDate, endDate, client) => {
@@ -35,7 +45,7 @@ const fetchActiveHolidays = async (startDate, endDate, client) => {
     `SELECT holiday_date FROM holidays
      WHERE is_active = TRUE
        AND holiday_date BETWEEN $1 AND $2`,
-    [startDate, endDate]
+    [toDateKey(startDate), toDateKey(endDate)]
   );
   const dates = rows.map((row) => toDateKey(row.holiday_date)).filter(Boolean);
   return { set: new Set(dates), list: dates };
@@ -49,26 +59,16 @@ const calculateBusinessDayInfo = async (startDate, endDate, client) => {
   }
 
   const { set: holidaySet } = await fetchActiveHolidays(startDate, endDate, client);
-  let weekendDays = 0;
-  let holidayDays = 0;
-  const current = new Date(start.getTime());
-  while (current <= end) {
-    const day = current.getUTCDay();
-    const key = toDateKey(current);
-    const isWeekend = day === 0 || day === 6;
-    const isHoliday = holidaySet.has(key);
+  const totalDays = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  const wholeWeeks = Math.floor(totalDays / 7);
+  let weekendDays = wholeWeeks * 2;
 
-    if (isWeekend) {
-      weekendDays += 1;
-    }
-
-    if (isHoliday) {
-      holidayDays += 1;
-    }
-    current.setUTCDate(current.getUTCDate() + 1);
+  for (let offset = 0; offset < totalDays % 7; offset += 1) {
+    const dayOfWeek = (start.getUTCDay() + offset) % 7;
+    if (dayOfWeek === 0 || dayOfWeek === 6) weekendDays += 1;
   }
 
-  const totalDays = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  const holidayDays = holidaySet.size;
   const businessDays = Math.max(totalDays - weekendDays - holidayDays, 0);
   return { businessDays, totalDays, holidayDays, weekendDays };
 };
@@ -163,7 +163,7 @@ const fetchWorkerSummary = async (workerId) => {
 const notifyPendingApproval = async ({ requestId, workerId, startDate, endDate, workerName }) => {
   const supervisorUserIds = await fetchSupervisorUserIdsForWorker(workerId);
   const adminUsers = await fetchAdminRhUserIds();
-  const message = `Pedido de férias ${workerName} (${formatDate(startDate)} a ${formatDate(endDate)}) aguarda aprovação.`;
+  const message = `Pedido de férias ${workerName} (${toDateKey(startDate)} a ${toDateKey(endDate)}) aguarda aprovação.`;
   await Promise.all(
     [...supervisorUserIds, ...adminUsers].map((userId) =>
       createNotification({
@@ -191,7 +191,7 @@ const notifyStatusChange = async ({ requestId, workerId, workerName, startDate, 
   };
   const statusType = typeMap[status] || `vacation-${status}`;
   const statusLabel = statusLabels[status] || status;
-  const message = `Pedido de férias ${workerName} (${formatDate(startDate)} a ${formatDate(endDate)}) foi ${statusLabel}.`;
+  const message = `Pedido de férias ${workerName} (${toDateKey(startDate)} a ${toDateKey(endDate)}) foi ${statusLabel}.`;
   await Promise.all(
     [...supervisorUserIds, ...adminUsers].map((userId) =>
       createNotification({
@@ -202,14 +202,6 @@ const notifyStatusChange = async ({ requestId, workerId, workerName, startDate, 
       })
     )
   );
-};
-
-const formatDate = (value) => {
-  if (!value) return null;
-  if (value instanceof Date) {
-    return value.toISOString().split("T")[0];
-  }
-  return String(value);
 };
 
 const formatDateTime = (value) => {
@@ -225,8 +217,8 @@ const mapVacation = (row) => ({
   id: row.id,
   workerId: row.worker_id,
   workerName: row.worker_name,
-  startDate: formatDate(row.start_date),
-  endDate: formatDate(row.end_date),
+  startDate: toDateKey(row.start_date),
+  endDate: toDateKey(row.end_date),
   status: row.status,
   approverId: row.approver_id,
   approverName: row.approver_name,
@@ -256,7 +248,7 @@ const calculateRequestedDays = (start, end) => {
 };
 
 const checkOverlap = async ({ workerId, startDate, endDate, ignoreRequestId }) => {
-  const params = [workerId, startDate, endDate];
+  const params = [workerId, toDateKey(startDate), toDateKey(endDate)];
   let condition = "";
   if (ignoreRequestId) {
     condition = "AND vr.id <> $4";
@@ -388,8 +380,8 @@ router.get(
     const events = rows.map((row) => ({
       id: row.id,
       title: row.status.toUpperCase(),
-      start: formatDate(row.start_date),
-      end: formatDate(row.end_date),
+      start: toDateKey(row.start_date),
+      end: toDateKey(row.end_date),
       workerId: row.worker_id,
       workerName: row.worker_name,
       status: row.status,
@@ -456,8 +448,16 @@ router.post(
       return res.status(400).json({ error: "Trabalhador, data de início e fim são obrigatórios" });
     }
 
-    if (new Date(startDate) > new Date(endDate)) {
+    const parsedStartDate = parseDateOnly(startDate);
+    const parsedEndDate = parseDateOnly(endDate);
+    if (!parsedStartDate || !parsedEndDate) {
+      return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
+    }
+    if (parsedStartDate > parsedEndDate) {
       return res.status(400).json({ error: "Data de início não pode ser posterior à data de fim" });
+    }
+    if (!isDateInCurrentYear(parsedStartDate)) {
+      return res.status(400).json({ error: "A data de início deve estar dentro do ano corrente." });
     }
 
     const { rows: workerRows } = await query(
@@ -503,8 +503,8 @@ router.post(
        RETURNING *`,
       [
         workerId,
-        startDate,
-        endDate,
+        toDateKey(startDate),
+        toDateKey(endDate),
         notes || null,
         businessDays,
         holidayDays,
@@ -524,7 +524,7 @@ router.post(
     await logHistory({
       vacationRequestId: created.id,
       action: "created",
-      details: `Pedido de ${formatDate(startDate)} a ${formatDate(endDate)} (${businessDays} dia(s) útil/eis, ${holidayDays} feriado(s), ${weekendDays} fim de semana em ${totalDays} dia(s) no total).`,
+      details: `Pedido de ${toDateKey(startDate)} a ${toDateKey(endDate)} (${businessDays} dia(s) útil/eis, ${holidayDays} feriado(s), ${weekendDays} fim de semana em ${totalDays} dia(s) no total).`,
       userId: requestedBy,
     });
 
@@ -569,12 +569,8 @@ router.put(
       cancelReason,
     } = req.body;
 
-    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
-      return res.status(400).json({ error: "Data de início não pode ser posterior à data de fim" });
-    }
-
     const { rows: existingRows } = await query(
-      `SELECT id, worker_id, start_date, end_date, business_days, holiday_days, weekend_days
+      `SELECT id, worker_id, start_date, end_date, status, business_days, holiday_days, weekend_days
        FROM vacation_requests
        WHERE id = $1
        LIMIT 1`,
@@ -587,9 +583,22 @@ router.put(
     }
 
     const effectiveWorkerId = workerId || existing.worker_id;
-    const effectiveStartDate = startDate || existing.start_date;
-    const effectiveEndDate = endDate || existing.end_date;
-    const isDateChanged = Boolean(startDate || endDate);
+    const effectiveStartDate = startDate === undefined ? existing.start_date : startDate;
+    const effectiveEndDate = endDate === undefined ? existing.end_date : endDate;
+    const parsedStartDate = parseDateOnly(effectiveStartDate);
+    const parsedEndDate = parseDateOnly(effectiveEndDate);
+    if (!parsedStartDate || !parsedEndDate) {
+      return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
+    }
+    if (parsedStartDate > parsedEndDate) {
+      return res.status(400).json({ error: "Data de início não pode ser posterior à data de fim" });
+    }
+
+    const isStartDateChanged = toDateKey(effectiveStartDate) !== toDateKey(existing.start_date);
+    const isDateChanged = isStartDateChanged || toDateKey(effectiveEndDate) !== toDateKey(existing.end_date);
+    if (isStartDateChanged && !isDateInCurrentYear(parsedStartDate)) {
+      return res.status(400).json({ error: "A data de início deve estar dentro do ano corrente." });
+    }
 
     if (existing.status !== "pending" && isDateChanged) {
       return res.status(400).json({
@@ -667,8 +676,8 @@ router.put(
        RETURNING *`,
       [
         workerId,
-        startDate,
-        endDate,
+        toDateKey(startDate),
+        toDateKey(endDate),
         status,
         approverId,
         notes,
@@ -696,7 +705,7 @@ router.put(
     await logHistory({
       vacationRequestId: request.id,
       action: "updated",
-      details: `Pedido atualizado. Período atual: ${formatDate(request.start_date)} a ${formatDate(request.end_date)} (${businessDays} dia(s) útil/eis, ${holidayDays} feriado(s), ${weekendDays} fim de semana em ${totalDays} dia(s) no total).`,
+      details: `Pedido atualizado. Período atual: ${toDateKey(request.start_date)} a ${toDateKey(request.end_date)} (${businessDays} dia(s) útil/eis, ${holidayDays} feriado(s), ${weekendDays} fim de semana em ${totalDays} dia(s) no total).`,
       userId: req.user?.id,
     });
 
@@ -793,7 +802,7 @@ router.post(
       await createNotification({
         userId: request.requested_by,
         type: "vacation-cancelled",
-        message: `O pedido de férias (${formatDate(request.start_date)} a ${formatDate(request.end_date)}) foi cancelado.`,
+        message: `O pedido de férias (${toDateKey(request.start_date)} a ${toDateKey(request.end_date)}) foi cancelado.`,
         relatedEntityId: id,
       });
     }
@@ -914,7 +923,7 @@ router.post(
       await createNotification({
         userId: request.requested_by,
         type: "vacation-approved",
-        message: `O pedido de férias (${formatDate(request.start_date)} a ${formatDate(request.end_date)}) foi aprovado.`,
+        message: `O pedido de férias (${toDateKey(request.start_date)} a ${toDateKey(request.end_date)}) foi aprovado.`,
         relatedEntityId: id,
       });
     }
@@ -1005,8 +1014,8 @@ router.post(
         userId: request.requested_by,
         type: "vacation-rejected",
         message: reason
-          ? `O pedido de férias (${formatDate(request.start_date)} a ${formatDate(request.end_date)}) foi rejeitado. Motivo: ${reason}`
-          : `O pedido de férias (${formatDate(request.start_date)} a ${formatDate(request.end_date)}) foi rejeitado.`,
+          ? `O pedido de férias (${toDateKey(request.start_date)} a ${toDateKey(request.end_date)}) foi rejeitado. Motivo: ${reason}`
+          : `O pedido de férias (${toDateKey(request.start_date)} a ${toDateKey(request.end_date)}) foi rejeitado.`,
         relatedEntityId: id,
       });
     }

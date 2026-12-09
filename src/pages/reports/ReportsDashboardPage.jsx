@@ -41,10 +41,10 @@ function ReportsDashboardPage() {
             helper="Registados no sistema"
           />
           <StatCard
-            label="Pedidos Pendentes"
+            label="Pedidos para Revisão"
             value={stats.pendingRequests}
             icon={<FontAwesomeIcon icon={faUmbrellaBeach} />}
-            helper="Aguardam aprovação"
+            helper="Pedidos anteriores por regularizar"
           />
           <StatCard
             label="Pedidos Aprovados"
@@ -65,7 +65,7 @@ function ReportsDashboardPage() {
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
-          <h3 className="text-lg font-semibold text-slate-800 mb-3">Pedidos Pendentes</h3>
+          <h3 className="text-lg font-semibold text-slate-800 mb-3">Pedidos para Revisão</h3>
           {!pendingTop.length ? (
             <p className="text-sm text-slate-500">Todos os pedidos encontram-se tratados.</p>
           ) : (

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import express from "express";
 import env from "../config/env.js";
+import { processPendingVacations } from "../scripts/approveLegacyVacations.js";
 
 const port = Number(process.env.SGF_VACATION_TEST_DB_PORT);
 const workerId = "33333333-3333-3333-3333-333333333333";
@@ -59,7 +60,7 @@ test("vacation requests across years with disposable PostgreSQL", async (t) => {
   )).rows[0].vacation_balance);
 
   await pool.query("DELETE FROM holidays WHERE holiday_date BETWEEN '2026-01-01' AND '2030-01-01'");
-  await pool.query("DELETE FROM vacation_requests WHERE worker_id = $1", [workerId]);
+  await pool.query("DELETE FROM vacation_requests");
   await pool.query("UPDATE workers SET vacation_balance = 18 WHERE id = $1", [workerId]);
   assert.deepEqual(await preview(), { businessDays: 30, totalDays: 44, holidayDays: 0, weekendDays: 14 });
   await pool.query("INSERT INTO holidays (holiday_date) VALUES ('2027-01-01')");
@@ -71,10 +72,24 @@ test("vacation requests across years with disposable PostgreSQL", async (t) => {
   await request("/", "POST", { ...interval, endDate: "2026-12-11" }, 400, /posterior/);
 
   await pool.query("UPDATE workers SET vacation_balance = 900 WHERE id = $1", [workerId]);
+  await request("/", "POST", interval, 403, /Recursos Humanos/, "SUPERVISOR");
   const created = await request("/", "POST", interval, 201);
+  assert.equal(created.status, "approved");
+  assert.ok(created.approvedAt);
+  assert.equal(created.requestedBy, userId);
+  const { rows: [audit] } = await pool.query(
+    "SELECT actor_id, description FROM audit_logs WHERE entity_id = $1 AND action = 'approve'",
+    [created.id]
+  );
+  assert.equal(audit.actor_id, userId);
+  assert.match(audit.description, /automaticamente/);
+  assert.equal((await pool.query(
+    "SELECT count(*)::int AS n FROM notifications WHERE related_entity_id = $1 AND type = 'vacation-pending'",
+    [created.id]
+  )).rows[0].n, 0);
   assert.equal(created.endDate, interval.endDate);
   assert.equal(created.businessDays, 29);
-  assert.equal(await balance(), 900);
+  assert.equal(await balance(), 871);
   await request("/", "POST", { ...interval, startDate: "2026-12-31" }, 400, /intersecta/);
 
   const sameYear = await request("/", "POST", {
@@ -108,14 +123,59 @@ test("vacation requests across years with disposable PostgreSQL", async (t) => {
   assert.equal(updated.startDate, interval.startDate);
   assert.equal(updated.endDate, interval.endDate);
   assert.equal(updated.businessDays, 29);
-  await request(`/${created.id}/approve`, "POST", {}, 403, /Recursos Humanos/, "SUPERVISOR");
-  await request(`/${created.id}/approve`, "POST", {}, 200);
-  assert.equal(await balance(), 871);
+  await request(`/${created.id}/approve`, "POST", {}, 410, /ao guardar/);
+  await request(`/${created.id}/reject`, "POST", {}, 410, /ao guardar/);
+  await request(`/${created.id}`, "PUT", { status: "pending" }, 400, /estado/);
+  assert.equal(await balance(), 869);
 
-  if (process.env.SGF_TEST_APPROVED_EDITS === "1") {
-    await request(`/${created.id}`, "PUT", { endDate: "2027-01-25" }, 403, /Recursos Humanos/, "SUPERVISOR");
-    const remarcado = await request(`/${created.id}`, "PUT", { endDate: "2027-01-25" }, 200);
-    assert.equal(remarcado.businessDays, 30);
-    assert.equal(await balance(), 870);
-  }
+  await request(`/${created.id}`, "PUT", { endDate: "2027-01-25" }, 403, /Recursos Humanos/, "SUPERVISOR");
+  const rescheduledApproved = await request(`/${created.id}`, "PUT", { endDate: "2027-01-25" }, 200);
+  assert.equal(rescheduledApproved.businessDays, 30);
+  assert.equal(await balance(), 868);
+
+  const concurrentWorker = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+  await pool.query("UPDATE workers SET vacation_balance = 5 WHERE id = $1", [concurrentWorker]);
+  const concurrentRequests = [
+    [ "2027-03-01", "2027-03-05" ],
+    [ "2027-03-08", "2027-03-12" ],
+  ];
+  const concurrent = await Promise.all(concurrentRequests.map(async ([startDate, endDate]) => {
+    const result = await fetch(`http://127.0.0.1:${server.address().port}/api/vacations/`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workerId: concurrentWorker, startDate, endDate }),
+    });
+    return { status: result.status, data: await result.json() };
+  }));
+  assert.deepEqual(concurrent.map(row => row.status).sort(), [201, 400]);
+  const concurrentId = concurrent.find(row => row.status === 201).data.id;
+  const cancellations = await Promise.all([1, 2].map(() =>
+    fetch(`http://127.0.0.1:${server.address().port}/api/vacations/${concurrentId}/cancel`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+    })));
+  assert.deepEqual(cancellations.map(response => response.status).sort(), [200, 400]);
+  assert.equal((await pool.query("SELECT vacation_balance FROM workers WHERE id = $1",
+    [concurrentWorker])).rows[0].vacation_balance, "5.00");
+
+  await pool.query(`INSERT INTO vacation_requests (worker_id, start_date, end_date, business_days)
+    VALUES ($1, '2026-07-06', '2026-07-10', 5),
+           ($2, '2026-07-13', '2026-07-20', 6),
+           ($3, '2027-01-12', '2027-01-12', 1),
+           ($4, '2026-08-03', '2026-08-07', 5)`,
+    [workerId, concurrentWorker, workerId, "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]);
+  await pool.query("UPDATE workers SET status = 'inactive' WHERE id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'");
+  const previewMigration = await processPendingVacations(pool);
+  assert.equal(previewMigration.pending, 4);
+  assert.equal(previewMigration.eligible, 1);
+  assert.equal(previewMigration.exceptions, 3);
+  assert.equal(previewMigration.debit, 5);
+  await assert.rejects(processPendingVacations(pool, { apply: true, expectedDigest: "stale" }), /mudou/);
+  assert.equal(await balance(), 868);
+  const migrated = await processPendingVacations(pool, { apply: true, expectedDigest: previewMigration.digest });
+  assert.equal(migrated.eligible, 1);
+  assert.equal(await balance(), 863);
+  const retry = await processPendingVacations(pool);
+  assert.equal(retry.eligible, 0);
+  assert.equal(retry.exceptions, 3);
+  await processPendingVacations(pool, { apply: true, expectedDigest: retry.digest });
+  assert.equal(await balance(), 863);
 });

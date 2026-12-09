@@ -5,7 +5,8 @@ import VacationFormPage from "./VacationFormPage";
 import { vacationService } from "../../services/vacationService";
 import { workerService } from "../../services/workerService";
 
-jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { role: "RH" } }) }));
+let mockRole = "RH";
+jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { role: mockRole } }) }));
 jest.mock("../../services/vacationService", () => ({
   vacationService: {
     calculateBusinessDays: jest.fn(), create: jest.fn(), findById: jest.fn(), update: jest.fn(),
@@ -18,6 +19,7 @@ const endDate = "2027-01-24";
 const workerId = "worker-1";
 
 beforeEach(() => {
+  mockRole = "RH";
   jest.useFakeTimers("modern");
   jest.setSystemTime(new Date("2026-12-08T12:00:00Z"));
   jest.clearAllMocks();
@@ -58,7 +60,7 @@ test("submits a new request even when the end is in the following year", async (
   expect(end.getAttribute("min")).toBe(startDate);
   expect(end.checkValidity()).toBe(true);
   await screen.findByText("30");
-  fireEvent.click(screen.getByRole("button", { name: "Submeter Pedido" }));
+  fireEvent.click(screen.getByRole("button", { name: "Guardar Pedido" }));
   await waitFor(() => expect(vacationService.create).toHaveBeenCalledWith(
     expect.objectContaining({ workerId, startDate, endDate })
   ));
@@ -93,8 +95,16 @@ test("accepts both dates in a future year when creating a request", async () => 
     startDate: "2027-01-11", endDate: "2027-01-22",
   }));
   await screen.findByText("30");
-  fireEvent.click(screen.getByRole("button", { name: "Submeter Pedido" }));
+  fireEvent.click(screen.getByRole("button", { name: "Guardar Pedido" }));
   await waitFor(() => expect(vacationService.create).toHaveBeenCalledWith(
     expect.objectContaining({ workerId, startDate: "2027-01-11", endDate: "2027-01-22" })
   ));
+});
+
+test("does not show the new request form to a supervisor", async () => {
+  mockRole = "SUPERVISOR";
+  renderVacationPage("create");
+  expect(await screen.findByText("Pedidos")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Guardar Pedido" })).toBeNull();
+  expect(vacationService.create).not.toHaveBeenCalled();
 });

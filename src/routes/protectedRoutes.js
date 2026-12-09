@@ -1,3 +1,4 @@
+import { Navigate } from "react-router-dom";
 import Dashboard from "../pages/Dashboard";
 import WorkerListPage from "../pages/workers/WorkerListPage";
 import WorkerFormPage from "../pages/workers/WorkerFormPage";
@@ -7,7 +8,6 @@ import WorkerHighBalancePage from "../pages/workers/WorkerHighBalancePage";
 import VacationListPage from "../pages/vacations/VacationListPage";
 import VacationFormPage from "../pages/vacations/VacationFormPage";
 import VacationCalendarPage from "../pages/vacations/VacationCalendarPage";
-import VacationApprovalsPage from "../pages/vacations/VacationApprovalsPage";
 import VacationHistoryPage from "../pages/vacations/VacationHistoryPage";
 import VacationExportPage from "../pages/vacations/VacationExportPage";
 import SectorListPage from "../pages/sectors/SectorListPage";
@@ -46,7 +46,7 @@ export const protectedRoutes = [
     children: [
       { index: true, element: <VacationListPage /> },
       { path: "new", element: <VacationFormPage mode="create" /> },
-      { path: "approvals", element: <VacationApprovalsPage /> },
+      { path: "approvals", element: <Navigate to="/vacations" replace /> },
       { path: "export", element: <VacationExportPage /> },
       { path: "history/:workerId", element: <VacationHistoryPage /> },
       { path: ":requestId/edit", element: <VacationFormPage mode="edit" /> },

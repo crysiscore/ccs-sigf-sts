@@ -39,18 +39,6 @@ function SettingsForm({ value, onChange }) {
       <FormSection title="Notificações">
         <div className="md:col-span-2 flex items-center gap-3">
           <input
-            id="notifyPending"
-            type="checkbox"
-            checked={value.notifyPending || false}
-            onChange={(event) => handleChange("notifyPending", event.target.checked)}
-            className="w-5 h-5 text-blue-600 border-slate-300 rounded"
-          />
-          <label htmlFor="notifyPending" className="text-sm text-slate-600">
-            Enviar notificações automáticas para pedidos pendentes
-          </label>
-        </div>
-        <div className="md:col-span-2 flex items-center gap-3">
-          <input
             id="notifyUpcoming"
             type="checkbox"
             checked={value.notifyUpcoming || false}

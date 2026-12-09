@@ -1,9 +1,12 @@
 import express from "express";
 import asyncHandler from "../middleware/asyncHandler.js";
 import { query, getClient } from "../config/database.js";
+import { lockVacationWrites } from "../services/vacationWriteLock.js";
 import { recordAudit } from "../utils/audit.js";
 
 const router = express.Router();
+
+const canRegisterVacation = (user) => ["ADMIN", "RH"].includes(user?.role?.toUpperCase());
 
 const runQuery = (client, text, params = []) =>
   client ? client.query(text, params) : query(text, params);
@@ -149,33 +152,6 @@ const fetchAdminRhUserIds = async () => {
   return rows.map((row) => row.id);
 };
 
-const fetchWorkerSummary = async (workerId) => {
-  const { rows } = await query(
-    `SELECT w.full_name, w.supervisor_id
-       FROM workers w
-      WHERE w.id = $1
-      LIMIT 1`,
-    [workerId]
-  );
-  return rows[0] || null;
-};
-
-const notifyPendingApproval = async ({ requestId, workerId, startDate, endDate, workerName }) => {
-  const supervisorUserIds = await fetchSupervisorUserIdsForWorker(workerId);
-  const adminUsers = await fetchAdminRhUserIds();
-  const message = `Pedido de férias ${workerName} (${toDateKey(startDate)} a ${toDateKey(endDate)}) aguarda aprovação.`;
-  await Promise.all(
-    [...supervisorUserIds, ...adminUsers].map((userId) =>
-      createNotification({
-        userId,
-        type: "vacation-pending",
-        message,
-        relatedEntityId: requestId,
-      })
-    )
-  );
-};
-
 const notifyStatusChange = async ({ requestId, workerId, workerName, startDate, endDate, status }) => {
   const supervisorUserIds = await fetchSupervisorUserIdsForWorker(workerId);
   const adminUsers = await fetchAdminRhUserIds();
@@ -247,14 +223,14 @@ const calculateRequestedDays = (start, end) => {
   return Math.floor(diff / (1000 * 60 * 60 * 24)) + 1;
 };
 
-const checkOverlap = async ({ workerId, startDate, endDate, ignoreRequestId }) => {
+const checkOverlap = async ({ workerId, startDate, endDate, ignoreRequestId, client }) => {
   const params = [workerId, toDateKey(startDate), toDateKey(endDate)];
   let condition = "";
   if (ignoreRequestId) {
     condition = "AND vr.id <> $4";
     params.push(ignoreRequestId);
   }
-  const { rows } = await query(
+  const { rows } = await runQuery(client,
     `SELECT id
      FROM vacation_requests vr
      WHERE vr.worker_id = $1
@@ -443,6 +419,10 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req, res) => {
+    if (!canRegisterVacation(req.user)) {
+      return res.status(403).json({ error: "Apenas Recursos Humanos e Administradores podem registar férias." });
+    }
+
     const { workerId, startDate, endDate, notes } = req.body;
     if (!workerId || !startDate || !endDate) {
       return res.status(400).json({ error: "Trabalhador, data de início e fim são obrigatórios" });
@@ -460,97 +440,67 @@ router.post(
       return res.status(400).json({ error: "A data de início não pode pertencer a um ano anterior ao ano corrente." });
     }
 
-    const { rows: workerRows } = await query(
-      `SELECT id, vacation_balance, full_name, supervisor_id
-       FROM workers
-       WHERE id = $1 LIMIT 1`,
-      [workerId]
-    );
-    const worker = workerRows[0];
-    if (!worker) {
-      return res.status(404).json({ error: "Trabalhador não encontrado para o pedido de férias." });
+    const client = await getClient();
+    try {
+      await client.query("BEGIN");
+      await lockVacationWrites(client);
+      const { rows: [worker] } = await client.query(
+        "SELECT id, full_name, vacation_balance FROM workers WHERE id = $1 FOR UPDATE",
+        [workerId]
+      );
+      if (!worker) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Trabalhador não encontrado para o pedido de férias." });
+      }
+
+      const { businessDays, totalDays, holidayDays, weekendDays } =
+        await calculateBusinessDayInfo(startDate, endDate, client);
+      if (!businessDays) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "O período não contém dias úteis para férias." });
+      }
+      if (businessDays > Number(worker.vacation_balance)) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({
+          error: "Saldo de férias insuficiente.",
+          details: `Saldo disponível: ${worker.vacation_balance} dias. Pedido: ${businessDays} dias úteis.`,
+        });
+      }
+      if (await checkOverlap({ workerId, startDate, endDate, client })) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Já existe um pedido pendente ou aprovado que intersecta este período." });
+      }
+
+      const actorId = req.user.id;
+      const { rows: [request] } = await client.query(
+        `INSERT INTO vacation_requests (
+           worker_id, start_date, end_date, notes, business_days, holiday_days, weekend_days,
+           requested_by, status, approver_id, approved_at
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'approved', $8, NOW())
+         RETURNING *`,
+        [workerId, toDateKey(startDate), toDateKey(endDate), notes || null,
+          businessDays, holidayDays, weekendDays, actorId]
+      );
+      await client.query(
+        "UPDATE workers SET vacation_balance = vacation_balance - $1 WHERE id = $2",
+        [businessDays, workerId]
+      );
+      const description = `Pedido registado e aprovado automaticamente. Desconto de ${businessDays} dia(s) útil/eis.`;
+      await recordAudit({ entityType: "vacation_request", entityId: request.id, action: "approve",
+        actorId, description, client });
+      await logHistory({ vacationRequestId: request.id, action: "approved",
+        details: description, userId: actorId, client });
+      await client.query("COMMIT");
+
+      return res.status(201).json(mapVacation({
+        ...request, worker_name: worker.full_name, approver_name: req.user.displayName, total_days: totalDays,
+      }));
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
-
-    const { businessDays, totalDays, holidayDays, weekendDays } =
-      await calculateBusinessDayInfo(startDate, endDate);
-    if (businessDays === null) {
-      return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
-    }
-    if (businessDays <= 0) {
-      return res
-        .status(400)
-        .json({ error: "Os dias selecionados não resultam em dias úteis para férias." });
-    }
-    if (businessDays > Number(worker.vacation_balance)) {
-      return res.status(400).json({
-        error: "Saldo de férias insuficiente.",
-        details: `Saldo disponível: ${worker.vacation_balance} dias. Pedido: ${businessDays} dias úteis.`,
-      });
-    }
-
-    const hasOverlap = await checkOverlap({ workerId, startDate, endDate });
-    if (hasOverlap) {
-      return res
-        .status(400)
-        .json({ error: "Já existe um pedido pendente ou aprovado que intersecta este período." });
-    }
-
-    const requestedBy = req.user?.id || null;
-
-    const { rows } = await query(
-      `INSERT INTO vacation_requests (worker_id, start_date, end_date, notes, business_days, holiday_days, weekend_days, requested_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING *`,
-      [
-        workerId,
-        toDateKey(startDate),
-        toDateKey(endDate),
-        notes || null,
-        businessDays,
-        holidayDays,
-        weekendDays,
-        requestedBy,
-      ]
-    );
-
-    const created = rows[0];
-    await recordAudit({
-      entityType: "vacation_request",
-      entityId: created.id,
-      action: "create",
-      description: `Pedido de férias criado para ${workerId}`,
-    });
-
-    await logHistory({
-      vacationRequestId: created.id,
-      action: "created",
-      details: `Pedido de ${toDateKey(startDate)} a ${toDateKey(endDate)} (${businessDays} dia(s) útil/eis, ${holidayDays} feriado(s), ${weekendDays} fim de semana em ${totalDays} dia(s) no total).`,
-      userId: requestedBy,
-    });
-
-    const workerSummary = worker.full_name
-      ? { full_name: worker.full_name }
-      : await fetchWorkerSummary(workerId);
-
-    await notifyPendingApproval({
-      requestId: created.id,
-      workerId,
-      startDate,
-      endDate,
-      workerName: workerSummary?.full_name || `Trabalhador #${workerId}`,
-    });
-
-    const { rows: decorated } = await query(
-      `SELECT vr.*, w.full_name AS worker_name, u.display_name AS approver_name,
-              (DATE_PART('day', vr.end_date::timestamp - vr.start_date::timestamp) + 1) AS total_days
-       FROM vacation_requests vr
-       LEFT JOIN workers w ON w.id = vr.worker_id
-       LEFT JOIN users u ON u.id = vr.approver_id
-       WHERE vr.id = $1`,
-      [created.id]
-    );
-
-    res.status(201).json(mapVacation(decorated[0]));
   })
 );
 
@@ -558,139 +508,231 @@ router.put(
   "/:id",
   asyncHandler(async (req, res) => {
     const { id } = req.params;
+    if (!canRegisterVacation(req.user)) {
+      return res.status(403).json({ error: "Apenas Recursos Humanos e Administradores podem editar pedidos." });
+    }
     const {
       workerId,
       startDate,
       endDate,
-      status,
-      approverId,
       notes,
-      rejectionReason,
-      cancelReason,
     } = req.body;
+    const hasNotesUpdate = Object.prototype.hasOwnProperty.call(req.body || {}, "notes");
 
-    const { rows: existingRows } = await query(
-      `SELECT id, worker_id, start_date, end_date, status, business_days, holiday_days, weekend_days
-       FROM vacation_requests
-       WHERE id = $1
-       LIMIT 1`,
-      [id]
-    );
+    const client = await getClient();
+    let request;
+    let existing;
+    let businessDays;
+    let holidayDays;
+    let weekendDays;
+    let totalDays;
+    let updatedWorkerBalance = null;
+    let isDateChanged;
 
-    const existing = existingRows[0];
-    if (!existing) {
-      return res.status(404).json({ error: "Pedido de férias não encontrado" });
-    }
+    try {
+      await client.query("BEGIN");
+      await lockVacationWrites(client);
 
-    const effectiveWorkerId = workerId || existing.worker_id;
-    const effectiveStartDate = startDate === undefined ? existing.start_date : startDate;
-    const effectiveEndDate = endDate === undefined ? existing.end_date : endDate;
-    const parsedStartDate = parseDateOnly(effectiveStartDate);
-    const parsedEndDate = parseDateOnly(effectiveEndDate);
-    if (!parsedStartDate || !parsedEndDate) {
-      return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
-    }
-    if (parsedStartDate > parsedEndDate) {
-      return res.status(400).json({ error: "Data de início não pode ser posterior à data de fim" });
-    }
+      const { rows: existingRows } = await client.query(
+        `SELECT id, worker_id, start_date, end_date, status, business_days, holiday_days, weekend_days
+         FROM vacation_requests
+         WHERE id = $1
+         LIMIT 1`,
+        [id]
+      );
 
-    const isStartDateChanged = toDateKey(effectiveStartDate) !== toDateKey(existing.start_date);
-    const isDateChanged = isStartDateChanged || toDateKey(effectiveEndDate) !== toDateKey(existing.end_date);
-    if (isStartDateChanged && isDateInPastYear(parsedStartDate)) {
-      return res.status(400).json({ error: "A data de início não pode pertencer a um ano anterior ao ano corrente." });
-    }
+      existing = existingRows[0];
+      if (!existing) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Pedido de férias não encontrado" });
+      }
 
-    if (existing.status !== "pending" && isDateChanged) {
-      return res.status(400).json({
-        error: "Pedidos com estado diferente de pendente não podem ter as datas alteradas.",
-      });
-    }
+      if (req.body.status !== undefined && req.body.status !== existing.status) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "O estado não pode ser alterado pela edição do pedido." });
+      }
 
-    const { rows: workerRows } = await query(
-      `SELECT id, vacation_balance
-       FROM workers
-       WHERE id = $1
-       LIMIT 1`,
-      [effectiveWorkerId]
-    );
+      if (existing.status === "cancelled") {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Pedido cancelado não pode ser editado." });
+      }
 
-    const worker = workerRows[0];
-    if (!worker) {
-      return res.status(404).json({ error: "Trabalhador não encontrado para o pedido de férias." });
-    }
-
-    let businessDays = existing.business_days;
-    let holidayDays = existing.holiday_days || 0;
-    let weekendDays = existing.weekend_days || 0;
-    let totalDays = calculateRequestedDays(effectiveStartDate, effectiveEndDate);
-    if (isDateChanged) {
-      const info = await calculateBusinessDayInfo(effectiveStartDate, effectiveEndDate);
-      if (info.businessDays === null) {
+      const effectiveStartDate = startDate === undefined ? existing.start_date : startDate;
+      const effectiveEndDate = endDate === undefined ? existing.end_date : endDate;
+      const parsedStartDate = parseDateOnly(effectiveStartDate);
+      const parsedEndDate = parseDateOnly(effectiveEndDate);
+      if (!parsedStartDate || !parsedEndDate) {
+        await client.query("ROLLBACK");
         return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
       }
-      if (info.businessDays <= 0) {
-        return res
-          .status(400)
-          .json({ error: "Os dias selecionados não resultam em dias úteis para férias." });
-      }
-      businessDays = info.businessDays;
-      holidayDays = info.holidayDays;
-      weekendDays = info.weekendDays;
-      totalDays = info.totalDays;
-
-      const hasOverlap = await checkOverlap({
-        workerId: effectiveWorkerId,
-        startDate: effectiveStartDate,
-        endDate: effectiveEndDate,
-        ignoreRequestId: id,
-      });
-      if (hasOverlap) {
-        return res.status(400).json({
-          error: "Já existe um pedido pendente ou aprovado que intersecta este período.",
-        });
+      if (parsedStartDate > parsedEndDate) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Data de início não pode ser posterior à data de fim" });
       }
 
-      if (businessDays > Number(worker.vacation_balance)) {
-        return res.status(400).json({
-          error: "Saldo de férias insuficiente.",
-          details: `Saldo disponível: ${worker.vacation_balance} dias. Pedido: ${businessDays} dias úteis.`,
-        });
+      const isStartDateChanged = toDateKey(effectiveStartDate) !== toDateKey(existing.start_date);
+      isDateChanged = isStartDateChanged || toDateKey(effectiveEndDate) !== toDateKey(existing.end_date);
+      if (isStartDateChanged && isDateInPastYear(parsedStartDate)) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "A data de início não pode pertencer a um ano anterior ao ano corrente." });
       }
+
+      const existingWorkerId = String(existing.worker_id);
+      const requestedWorkerId = workerId ? String(workerId) : null;
+      const isWorkerChanged = Boolean(requestedWorkerId && requestedWorkerId !== existingWorkerId);
+
+      if (existing.status === "approved") {
+        if (isWorkerChanged) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "Pedidos aprovados não permitem alteração de trabalhador.",
+          });
+        }
+      }
+
+      if (existing.status === "rejected") {
+        if (isDateChanged) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "Pedidos rejeitados não podem ter as datas alteradas.",
+          });
+        }
+        if (isWorkerChanged) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "Pedidos rejeitados não podem ter o trabalhador alterado.",
+          });
+        }
+      }
+
+      const effectiveWorkerId = existing.status === "pending" && workerId ? workerId : existing.worker_id;
+      businessDays = Number(existing.business_days) || 0;
+      holidayDays = Number(existing.holiday_days) || 0;
+      weekendDays = Number(existing.weekend_days) || 0;
+      totalDays = calculateRequestedDays(effectiveStartDate, effectiveEndDate);
+
+      if (isDateChanged) {
+        const info = await calculateBusinessDayInfo(effectiveStartDate, effectiveEndDate, client);
+        if (info.businessDays === null) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
+        }
+        if (info.businessDays <= 0) {
+          await client.query("ROLLBACK");
+          return res
+            .status(400)
+            .json({ error: "Os dias selecionados não resultam em dias úteis para férias." });
+        }
+        businessDays = info.businessDays;
+        holidayDays = info.holidayDays;
+        weekendDays = info.weekendDays;
+        totalDays = info.totalDays;
+
+        const hasOverlap = await checkOverlap({
+          workerId: effectiveWorkerId,
+          startDate: effectiveStartDate,
+          endDate: effectiveEndDate,
+          ignoreRequestId: id,
+          client,
+        });
+        if (hasOverlap) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "Já existe um pedido pendente ou aprovado que intersecta este período.",
+          });
+        }
+      }
+
+      let worker = null;
+      const needsWorkerValidation =
+        (existing.status === "pending" && (isDateChanged || Boolean(workerId))) ||
+        (existing.status === "approved" && isDateChanged);
+      if (needsWorkerValidation) {
+        const { rows: workerRows } = await client.query(
+          `SELECT id, vacation_balance
+           FROM workers
+           WHERE id = $1
+           FOR UPDATE`,
+          [effectiveWorkerId]
+        );
+        worker = workerRows[0];
+        if (!worker) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ error: "Trabalhador não encontrado para o pedido de férias." });
+        }
+      }
+
+      if (existing.status === "pending" && needsWorkerValidation) {
+        if (businessDays > Number(worker.vacation_balance)) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "Saldo de férias insuficiente.",
+            details: `Saldo disponível: ${worker.vacation_balance} dias. Pedido: ${businessDays} dias úteis.`,
+          });
+        }
+      }
+
+      if (existing.status === "approved" && isDateChanged) {
+        const previousBusinessDays = Number(existing.business_days) || 0;
+        const availableBalance = Number(worker.vacation_balance) + previousBusinessDays;
+        if (businessDays > availableBalance) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "Saldo de férias insuficiente.",
+            details: `Saldo disponível para remarcação: ${availableBalance} dias. Pedido: ${businessDays} dias úteis.`,
+          });
+        }
+        updatedWorkerBalance = availableBalance - businessDays;
+        await client.query(
+          `UPDATE workers
+           SET vacation_balance = $1,
+               updated_at = NOW()
+           WHERE id = $2`,
+          [updatedWorkerBalance, effectiveWorkerId]
+        );
+      }
+
+      const updates = ["updated_at = NOW()"];
+      const values = [];
+      if (existing.status === "pending" && workerId) {
+        values.push(effectiveWorkerId);
+        updates.push(`worker_id = $${values.length}`);
+      }
+      if (isDateChanged) {
+        values.push(toDateKey(effectiveStartDate));
+        updates.push(`start_date = $${values.length}`);
+        values.push(toDateKey(effectiveEndDate));
+        updates.push(`end_date = $${values.length}`);
+        values.push(businessDays);
+        updates.push(`business_days = $${values.length}`);
+        values.push(holidayDays);
+        updates.push(`holiday_days = $${values.length}`);
+        values.push(weekendDays);
+        updates.push(`weekend_days = $${values.length}`);
+      }
+      if (hasNotesUpdate) {
+        values.push(notes || null);
+        updates.push(`notes = $${values.length}`);
+      }
+
+      values.push(id);
+      const { rows: updatedRows } = await client.query(
+        `UPDATE vacation_requests
+         SET ${updates.join(", ")}
+         WHERE id = $${values.length}
+         RETURNING *`,
+        values
+      );
+
+      request = updatedRows[0];
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
 
-    const { rows } = await query(
-      `UPDATE vacation_requests
-       SET worker_id = COALESCE($1, worker_id),
-           start_date = COALESCE($2, start_date),
-           end_date = COALESCE($3, end_date),
-           status = COALESCE($4, status),
-           approver_id = COALESCE($5, approver_id),
-           notes = COALESCE($6, notes),
-           rejection_reason = COALESCE($7, rejection_reason),
-           cancel_reason = COALESCE($8, cancel_reason),
-           business_days = $9,
-           holiday_days = $10,
-           weekend_days = $11,
-           updated_at = NOW()
-       WHERE id = $12
-       RETURNING *`,
-      [
-        workerId,
-        toDateKey(startDate),
-        toDateKey(endDate),
-        status,
-        approverId,
-        notes,
-        rejectionReason,
-        cancelReason,
-        businessDays,
-        holidayDays,
-        weekendDays,
-        id,
-      ]
-    );
-
-    const request = rows[0];
     if (!request) {
       return res.status(404).json({ error: "Pedido de férias não encontrado" });
     }
@@ -702,10 +744,16 @@ router.put(
       description: `Pedido ${request.id} atualizado para estado ${request.status}`,
     });
 
+    const previousBusinessDays = Number(existing.business_days) || 0;
+    const balanceDetails =
+      existing.status === "approved" && isDateChanged && updatedWorkerBalance !== null
+        ? ` Dias úteis ajustados de ${previousBusinessDays} para ${businessDays}; saldo recalculado para ${updatedWorkerBalance} dia(s).`
+        : "";
+
     await logHistory({
       vacationRequestId: request.id,
       action: "updated",
-      details: `Pedido atualizado. Período atual: ${toDateKey(request.start_date)} a ${toDateKey(request.end_date)} (${businessDays} dia(s) útil/eis, ${holidayDays} feriado(s), ${weekendDays} fim de semana em ${totalDays} dia(s) no total).`,
+      details: `Pedido atualizado. Período atual: ${toDateKey(request.start_date)} a ${toDateKey(request.end_date)} (${businessDays} dia(s) útil/eis, ${holidayDays} feriado(s), ${weekendDays} fim de semana em ${totalDays} dia(s) no total).${balanceDetails}`,
       userId: req.user?.id,
     });
 
@@ -734,54 +782,56 @@ router.post(
       return res.status(401).json({ error: "Não autenticado" });
     }
 
-    const allowed = ["ADMIN", "RH", "SUPERVISOR"];
+    const allowed = ["ADMIN", "RH"];
     if (!allowed.includes(role)) {
       return res.status(403).json({ error: "Perfil sem permissão para anular pedidos" });
     }
 
-    const { rows } = await query(
-      `SELECT vr.*, w.vacation_balance, w.full_name AS worker_name
-       FROM vacation_requests vr
-       JOIN workers w ON w.id = vr.worker_id
-       WHERE vr.id = $1
-       LIMIT 1`,
-      [id]
-    );
-
-    const request = rows[0];
-    if (!request) {
-      return res.status(404).json({ error: "Pedido de férias não encontrado" });
-    }
-
-    if (request.status === "approved") {
-      const isAdminOrRh = role === "ADMIN" || role === "RH";
-      if (!isAdminOrRh) {
-        return res
-          .status(403)
-          .json({ error: "Apenas RH ou Administradores podem anular pedidos aprovados" });
+    const client = await getClient();
+    let request;
+    let businessDays;
+    let shouldRestoreBalance;
+    try {
+      await client.query("BEGIN");
+      await lockVacationWrites(client);
+      const { rows: [existing] } = await client.query(
+        `SELECT vr.*, w.full_name AS worker_name
+         FROM vacation_requests vr JOIN workers w ON w.id = vr.worker_id
+         WHERE vr.id = $1`,
+        [id]
+      );
+      request = existing;
+      if (!request || request.status === "cancelled") {
+        await client.query("ROLLBACK");
+        if (!request) return res.status(404).json({ error: "Pedido de férias não encontrado" });
+        return res.status(400).json({ error: "Pedido já se encontra anulado" });
       }
+      businessDays = Number(request.business_days) || calculateRequestedDays(request.start_date, request.end_date);
+      shouldRestoreBalance = request.status === "approved";
+
+      await client.query(
+        `UPDATE vacation_requests
+         SET status = 'cancelled', cancel_reason = $1, cancelled_at = NOW(), updated_at = NOW()
+         WHERE id = $2`,
+        [req.body?.cancelReason || null, id]
+      );
+
+      if (shouldRestoreBalance) {
+        await client.query(
+          `UPDATE workers
+           SET vacation_balance = vacation_balance + $1,
+               updated_at = NOW()
+           WHERE id = $2`,
+          [businessDays, request.worker_id]
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
-
-    if (request.status === "cancelled") {
-      return res.status(400).json({ error: "Pedido já se encontra anulado" });
-    }
-
-    const businessDays = Number(request.business_days) || calculateRequestedDays(request.start_date, request.end_date);
-
-    await query(
-      `UPDATE vacation_requests
-       SET status = 'cancelled', cancel_reason = $1, cancelled_at = NOW(), updated_at = NOW()
-       WHERE id = $2`,
-      [req.body?.cancelReason || null, id]
-    );
-
-    await query(
-      `UPDATE workers
-       SET vacation_balance = vacation_balance + $1,
-           updated_at = NOW()
-       WHERE id = $2`,
-      [businessDays, request.worker_id]
-    );
 
     await recordAudit({
       entityType: "vacation_request",
@@ -794,7 +844,9 @@ router.post(
     await logHistory({
       vacationRequestId: id,
       action: "cancelled",
-      details: `Pedido cancelado. Saldo reposto em ${businessDays} dia(s) útil/eis.`,
+      details: shouldRestoreBalance
+        ? `Pedido cancelado. Saldo reposto em ${businessDays} dia(s) útil/eis.`
+        : "Pedido cancelado sem ajuste de saldo (pedido ainda não estava aprovado).",
       userId: user.id,
     });
 
@@ -830,218 +882,9 @@ router.post(
   })
 );
 
-router.post(
-  "/:id/approve",
-  asyncHandler(async (req, res) => {
-    const role = (req.user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "RH") {
-      return res
-        .status(403)
-        .json({ error: "Apenas Recursos Humanos ou Administradores podem aprovar pedidos." });
-    }
-
-    const { id } = req.params;
-    const { rows } = await query(
-      `SELECT vr.*, w.full_name AS worker_name, w.vacation_balance
-       FROM vacation_requests vr
-       JOIN workers w ON w.id = vr.worker_id
-       WHERE vr.id = $1
-       LIMIT 1`,
-      [id]
-    );
-    const request = rows[0];
-    if (!request) {
-      return res.status(404).json({ error: "Pedido de férias não encontrado" });
-    }
-    if (request.status === "approved") {
-      return res.status(400).json({ error: "Pedido já aprovado." });
-    }
-    if (request.status === "cancelled") {
-      return res.status(400).json({ error: "Pedido cancelado não pode ser aprovado." });
-    }
-
-    const businessDays = Number(request.business_days) || calculateRequestedDays(request.start_date, request.end_date);
-    if (businessDays === null) {
-      return res.status(400).json({ error: "Datas inválidas para o pedido de férias." });
-    }
-    if (businessDays <= 0) {
-      return res.status(400).json({ error: "Não existem dias úteis válidos para este pedido." });
-    }
-    if (businessDays > Number(request.vacation_balance)) {
-      return res.status(400).json({
-        error: "Saldo de férias insuficiente para aprovar o pedido.",
-        details: `Saldo disponível: ${request.vacation_balance} dias. Pedido: ${businessDays} dias úteis.`,
-      });
-    }
-
-    const client = await getClient();
-    let updated;
-    try {
-      await client.query("BEGIN");
-      const { rows: updatedRows } = await client.query(
-        `UPDATE vacation_requests
-         SET status = 'approved', approver_id = $1, rejection_reason = NULL,
-             approved_at = NOW(), updated_at = NOW()
-         WHERE id = $2
-         RETURNING *`,
-        [req.user.id, id]
-      );
-      updated = updatedRows[0];
-
-      await client.query(
-        `UPDATE workers
-         SET vacation_balance = vacation_balance - $1,
-             updated_at = NOW()
-         WHERE id = $2`,
-        [businessDays, request.worker_id]
-      );
-
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
-
-    await recordAudit({
-      entityType: "vacation_request",
-      entityId: id,
-      action: "approve",
-      actorId: req.user.id,
-      description: `Pedido ${id} aprovado por ${req.user.email}`,
-    });
-
-    await logHistory({
-      vacationRequestId: id,
-      action: "approved",
-      details: `Pedido aprovado com ${businessDays} dia(s) útil/eis descontado(s) do saldo.`,
-      userId: req.user.id,
-    });
-
-    if (request.requested_by) {
-      await createNotification({
-        userId: request.requested_by,
-        type: "vacation-approved",
-        message: `O pedido de férias (${toDateKey(request.start_date)} a ${toDateKey(request.end_date)}) foi aprovado.`,
-        relatedEntityId: id,
-      });
-    }
-
-    await notifyStatusChange({
-      requestId: id,
-      workerId: request.worker_id,
-      workerName: request.worker_name || `Trabalhador #${request.worker_id}`,
-      startDate: request.start_date,
-      endDate: request.end_date,
-      status: "approved",
-    });
-
-    const { rows: decorated } = await query(
-      `SELECT vr.*, w.full_name AS worker_name, u.display_name AS approver_name,
-              (DATE_PART('day', vr.end_date::timestamp - vr.start_date::timestamp) + 1) AS total_days
-       FROM vacation_requests vr
-       LEFT JOIN workers w ON w.id = vr.worker_id
-       LEFT JOIN users u ON u.id = vr.approver_id
-       WHERE vr.id = $1`,
-      [updated.id]
-    );
-
-    res.json(mapVacation(decorated[0]));
-  })
-);
-
-router.post(
-  "/:id/reject",
-  asyncHandler(async (req, res) => {
-    const role = (req.user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "RH") {
-      return res
-        .status(403)
-        .json({ error: "Apenas Recursos Humanos ou Administradores podem rejeitar pedidos." });
-    }
-
-    const { id } = req.params;
-    const reason = req.body?.reason || null;
-    const { rows } = await query(
-      `SELECT vr.*, w.full_name AS worker_name
-       FROM vacation_requests vr
-       JOIN workers w ON w.id = vr.worker_id
-       WHERE vr.id = $1
-       LIMIT 1`,
-      [id]
-    );
-    const request = rows[0];
-    if (!request) {
-      return res.status(404).json({ error: "Pedido de férias não encontrado" });
-    }
-    if (request.status === "approved") {
-      return res
-        .status(400)
-        .json({ error: "Pedidos aprovados devem ser anulados, não rejeitados." });
-    }
-    if (request.status === "cancelled") {
-      return res.status(400).json({ error: "Pedido cancelado não pode ser rejeitado." });
-    }
-
-    const { rows: updatedRows } = await query(
-      `UPDATE vacation_requests
-       SET status = 'rejected', approver_id = $1, rejection_reason = $2,
-           rejected_at = NOW(), updated_at = NOW()
-       WHERE id = $3
-       RETURNING *`,
-      [req.user.id, reason, id]
-    );
-    const updated = updatedRows[0];
-
-    await recordAudit({
-      entityType: "vacation_request",
-      entityId: id,
-      action: "reject",
-      actorId: req.user.id,
-      description: `Pedido ${id} rejeitado por ${req.user.email}`,
-    });
-
-    await logHistory({
-      vacationRequestId: id,
-      action: "rejected",
-      details: reason ? `Pedido rejeitado. Motivo: ${reason}` : "Pedido rejeitado.",
-      userId: req.user.id,
-    });
-
-    if (request.requested_by) {
-      await createNotification({
-        userId: request.requested_by,
-        type: "vacation-rejected",
-        message: reason
-          ? `O pedido de férias (${toDateKey(request.start_date)} a ${toDateKey(request.end_date)}) foi rejeitado. Motivo: ${reason}`
-          : `O pedido de férias (${toDateKey(request.start_date)} a ${toDateKey(request.end_date)}) foi rejeitado.`,
-        relatedEntityId: id,
-      });
-    }
-
-    await notifyStatusChange({
-      requestId: id,
-      workerId: request.worker_id,
-      workerName: request.worker_name || `Trabalhador #${request.worker_id}`,
-      startDate: request.start_date,
-      endDate: request.end_date,
-      status: "rejected",
-    });
-
-    const { rows: decorated } = await query(
-      `SELECT vr.*, w.full_name AS worker_name, u.display_name AS approver_name,
-              (DATE_PART('day', vr.end_date::timestamp - vr.start_date::timestamp) + 1) AS total_days
-       FROM vacation_requests vr
-       LEFT JOIN workers w ON w.id = vr.worker_id
-       LEFT JOIN users u ON u.id = vr.approver_id
-       WHERE vr.id = $1`,
-      [updated.id]
-    );
-
-    res.json(mapVacation(decorated[0]));
-  })
-);
+router.post([ "/:id/approve", "/:id/reject" ], (req, res) => {
+  res.status(410).json({ error: "Os novos pedidos de férias são aprovados ao guardar." });
+});
 
 router.get(
   "/export",

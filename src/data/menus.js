@@ -14,7 +14,6 @@ import {
   faClipboardList,
   faCloudArrowDown,
   faIdBadge,
-  faListCheck,
   faLaptopFile,
   faCalendarDays,
   faCalendarCheck,
@@ -69,8 +68,7 @@ const initMenu = [
     path: "/vacations",
     submenu: [
       { label: "Listagem", path: "", icon: faTableList },
-      { label: "Novo Pedido", path: "new", icon: faFileCirclePlus },
-      { label: "Aprovações", path: "approvals", icon: faListCheck, roles: ["ADMIN", "RH"] },
+      { label: "Novo Pedido", path: "new", icon: faFileCirclePlus, roles: ["ADMIN", "RH"] },
       { label: "Exportações", path: "export", icon: faCloudArrowDown },
     ],
   },
@@ -81,7 +79,7 @@ const initMenu = [
     roles: ["ADMIN", "RH"],
     submenu: [
       { label: "Listagem", path: "", icon: faTableList },
-      { label: "Novo Sector", path: "new", icon: faFileCirclePlus },
+      { label: "Novo Sector", path: "new", icon: faFileCirclePlus, roles: ["ADMIN", "RH"] },
     ],
   },
   {

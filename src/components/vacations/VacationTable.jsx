@@ -1,14 +1,7 @@
 import React from "react";
 import EntityStatusBadge from "../common/EntityStatusBadge";
 
-const canManageApproval = (role) => {
-  const normalized = (role || "").toUpperCase();
-  return normalized === "ADMIN" || normalized === "RH";
-};
-
-function VacationTable({ requests, onSelect, onApprove, onReject, currentRole }) {
-  const allowApproval = canManageApproval(currentRole);
-
+function VacationTable({ requests, onSelect }) {
   if (!requests.length) {
     return (
       <p className="text-sm text-slate-500">
@@ -69,24 +62,6 @@ function VacationTable({ requests, onSelect, onApprove, onReject, currentRole })
               <td className="px-4 py-3">{request.approverName || request.approverId || "-"}</td>
               <td className="px-4 py-3 text-right">
                 <div className="inline-flex items-center gap-2">
-                  {request.status === "pending" && allowApproval ? (
-                    <>
-                      <button
-                        type="button"
-                        className="text-blue-600 hover:text-blue-700"
-                        onClick={() => onApprove?.(request)}
-                      >
-                        Aprovar
-                      </button>
-                      <button
-                        type="button"
-                        className="text-rose-500 hover:text-rose-600"
-                        onClick={() => onReject?.(request)}
-                      >
-                        Rejeitar
-                      </button>
-                    </>
-                  ) : null}
                   <button
                     type="button"
                     className="text-slate-500 hover:text-slate-700"

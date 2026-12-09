@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/common/PageHeader";
 import VacationForm from "../../components/vacations/VacationForm";
 import { vacationService } from "../../services/vacationService";
@@ -11,14 +11,14 @@ function VacationFormPage({ mode = "create" }) {
   const { requestId } = useParams();
   const isEditMode = mode === "edit";
   const { user } = useAuth();
-  const currentRole = useMemo(() => (user?.role || "").toUpperCase(), [user?.role]);
+  const canManage = ["ADMIN", "RH"].includes(user?.role?.toUpperCase());
   const [workers, setWorkers] = useState([]);
   const [form, setForm] = useState({
     workerId: "",
     startDate: "",
     endDate: "",
     notes: "",
-    status: "pending",
+    status: "approved",
   });
   const [loading, setLoading] = useState(false);
   const [originalStatus, setOriginalStatus] = useState("pending");
@@ -139,6 +139,7 @@ function VacationFormPage({ mode = "create" }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!canManage || loading) return;
     setFeedback(null);
     const currentYear = new Date().getUTCFullYear();
 
@@ -179,10 +180,12 @@ function VacationFormPage({ mode = "create" }) {
 
     setLoading(true);
     try {
+      const { workerId, startDate, endDate, notes } = form;
+      const payload = { workerId, startDate, endDate, notes };
       if (isEditMode && requestId) {
-        await vacationService.update(requestId, form);
+        await vacationService.update(requestId, payload);
       } else {
-        await vacationService.create(form);
+        await vacationService.create(payload);
       }
       navigate("/vacations");
     } catch (error) {
@@ -204,16 +207,16 @@ function VacationFormPage({ mode = "create" }) {
     }
   };
 
-  const allowEditing =
-    !isEditMode ||
-    originalStatus !== "approved" ||
-    currentRole === "ADMIN" ||
-    currentRole === "RH";
+  const allowEditing = canManage && (!isEditMode || originalStatus !== "cancelled");
+  const canCancelRequest = canManage && isEditMode && originalStatus !== "cancelled";
+  const lockWorkerField = isEditMode && originalStatus === "approved";
 
   const selectedWorker = useMemo(
     () => workers.find((worker) => worker.id === form.workerId),
     [workers, form.workerId]
   );
+
+  if (!isEditMode && !canManage) return <Navigate to="/vacations" replace />;
 
   const actions = (
     <div className="flex items-center gap-2">
@@ -221,13 +224,14 @@ function VacationFormPage({ mode = "create" }) {
         <button
           type="submit"
           form="vacation-form"
+          disabled={loading}
           className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
           onClick={() => setFeedback(null)}
         >
-          {isEditMode ? "Guardar Alterações" : "Submeter Pedido"}
+          {isEditMode ? "Guardar Alterações" : "Guardar Pedido"}
         </button>
       )}
-      {isEditMode && originalStatus === "pending" && (
+      {canCancelRequest && (
         <button
           type="button"
           className="px-4 py-2 rounded-lg border border-rose-200 text-rose-600 text-sm hover:bg-rose-50"
@@ -264,7 +268,7 @@ function VacationFormPage({ mode = "create" }) {
     <div className="space-y-6">
       <PageHeader
         title={isEditMode ? "Editar Pedido de Férias" : "Novo Pedido de Férias"}
-        description="Valide saldo e sobreposições antes de submeter o pedido."
+        description={isEditMode ? "Consulte ou actualize os dados do pedido." : "O pedido fica aprovado e os dias úteis são descontados do saldo ao guardar."}
         actions={actions}
       />
 
@@ -289,6 +293,7 @@ function VacationFormPage({ mode = "create" }) {
             onChange={setForm}
             workers={workers}
             disabled={!allowEditing}
+            lockWorker={lockWorkerField}
             dayInfo={dayInfo}
             calculating={calculatingDays}
             calcError={calcError}

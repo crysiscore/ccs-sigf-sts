@@ -21,12 +21,6 @@ export const vacationService = {
   async update(requestId, payload) {
     return apiClient.put(`${ENDPOINT}/${requestId}`, payload);
   },
-  async approve(requestId) {
-    return apiClient.post(`${ENDPOINT}/${requestId}/approve`);
-  },
-  async reject(requestId, reason) {
-    return apiClient.post(`${ENDPOINT}/${requestId}/reject`, { reason });
-  },
   async cancel(requestId, reason) {
     return apiClient.post(`${ENDPOINT}/${requestId}/cancel`, { cancelReason: reason });
   },

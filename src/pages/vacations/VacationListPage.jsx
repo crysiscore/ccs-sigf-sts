@@ -12,7 +12,7 @@ import { exportToExcel } from "../../utils/exportExcel";
 function VacationListPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const currentRole = (user?.role || "").toUpperCase();
+  const canRegister = ["ADMIN", "RH"].includes(user?.role?.toUpperCase());
   const currentUserId = user?.id || null;
   const [filters, setFilters] = useState({ workerId: "all", sectorId: "all", status: "all" });
   const [requests, setRequests] = useState([]);
@@ -75,16 +75,6 @@ function VacationListPage() {
     setFilters((previous) => ({ ...previous, ...patch }));
   };
 
-  const handleApprove = async (request) => {
-    await vacationService.approve(request.id, currentUserId);
-    loadRequests(filters);
-  };
-
-  const handleReject = async (request) => {
-    await vacationService.reject(request.id, "Rejeitado automaticamente");
-    loadRequests(filters);
-  };
-
   const handleExport = () => {
     exportToExcel({
       fileName: "Pedidos_de_Ferias",
@@ -104,13 +94,15 @@ function VacationListPage() {
 
   const actions = (
     <>
-      <button
-        type="button"
-        className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
-        onClick={() => navigate("/vacations/new")}
-      >
-        Novo Pedido
-      </button>
+      {canRegister && (
+        <button
+          type="button"
+          className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
+          onClick={() => navigate("/vacations/new")}
+        >
+          Novo Pedido
+        </button>
+      )}
       <button
         type="button"
         className="px-4 py-2 rounded-lg border border-blue-200 text-blue-700 text-sm hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -143,9 +135,6 @@ function VacationListPage() {
         <VacationTable
           requests={requests}
           onSelect={(request) => navigate(`/vacations/${request.id}/edit`)}
-          onApprove={handleApprove}
-          onReject={handleReject}
-          currentRole={currentRole}
         />
       )}
     </div>

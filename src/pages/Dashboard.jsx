@@ -116,10 +116,10 @@ function Dashboard() {
               helper="Registados"
             />
             <StatCard
-              label="Pedidos Pendentes"
+              label="Pedidos para Revisão"
               value={stats.pendingRequests}
               icon={<FontAwesomeIcon icon={faUmbrellaBeach} />}
-              helper="Aguardam aprovação"
+              helper="Pedidos anteriores por regularizar"
             />
             <StatCard
               label="Pedidos Aprovados"
@@ -141,7 +141,7 @@ function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <section className="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
             <h2 className="text-lg font-semibold text-slate-800 mb-3">
-              Pedidos Pendentes
+              Pedidos para Revisão
             </h2>
             {!pendingRequests.length ? (
               <p className="text-sm text-slate-500">Sem pendências no momento.</p>
